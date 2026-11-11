@@ -177,7 +177,7 @@
 	/>
 </svelte:head>
 
-<div class="space-y-4">
+<div class="mx-auto w-full max-w-7xl space-y-4">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div class="min-w-0">
 			<h1 class="flex items-center gap-2 text-xl font-semibold tracking-tight">
@@ -415,7 +415,7 @@
 		{:else if view === 'grid'}
 			<div
 				class={cn(
-					'grid grid-cols-1 gap-2.5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
+					'grid grid-cols-1 gap-2.5 transition-opacity sm:grid-cols-2 lg:grid-cols-3',
 					loading && 'opacity-60'
 				)}
 			>
