@@ -415,7 +415,7 @@
 		{:else if view === 'grid'}
 			<div
 				class={cn(
-					'grid grid-cols-2 gap-2.5 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6',
+					'grid grid-cols-1 gap-2.5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
 					loading && 'opacity-60'
 				)}
 			>
