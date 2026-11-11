@@ -32,8 +32,8 @@ afterEach(async () => {
 describe('subject regional breakdown', () => {
 	it('orders regions by pass rate with unavailable results last', async () => {
 		const target = await render({});
-		const names = [...target.querySelectorAll('[data-region-row]')].map((row) =>
-			row.getAttribute('data-region-row')
+		const names = [...target.querySelectorAll('[data-region-slice]')].map((row) =>
+			row.getAttribute('data-region-slice')
 		);
 		expect(names).toEqual(['FREE STATE', 'GAUTENG', 'LIMPOPO']);
 		expect(target.textContent).toContain('Free State');
@@ -50,17 +50,38 @@ describe('subject regional breakdown', () => {
 	it('drills into a region by click or keyboard and marks the selected one', async () => {
 		const onSelect = vi.fn();
 		const target = await render({ onSelect, selected: 'GAUTENG', kind: 'district' });
-		const gauteng = target.querySelector<HTMLElement>('[data-region-row="GAUTENG"]')!;
-		const limpopo = target.querySelector<HTMLElement>('[data-region-row="LIMPOPO"]')!;
+		const gauteng = target.querySelector<HTMLElement>('[data-region-slice="GAUTENG"]')!;
+		const limpopo = target.querySelector<HTMLElement>('[data-region-slice="LIMPOPO"]')!;
 
-		gauteng.click();
+		gauteng.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		limpopo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
 		expect(onSelect.mock.calls).toEqual([['GAUTENG'], ['LIMPOPO']]);
 		expect(gauteng.getAttribute('aria-current')).toBe('true');
 		expect(limpopo.hasAttribute('aria-current')).toBe(false);
-		expect(target.querySelector('ul[aria-label$="breakdown"]')?.getAttribute('aria-label')).toBe(
-			'District breakdown'
-		);
+		expect(target.querySelector('ul')).toBeNull();
+	});
+
+	it('shows region details when a segment is hovered or focused', async () => {
+		const target = await render({ kind: 'district' });
+		const gauteng = target.querySelector('[data-region-slice="GAUTENG"]')!;
+		const centerLabel = () => target.querySelector('text')?.textContent?.trim();
+
+		gauteng.dispatchEvent(new MouseEvent('mouseenter'));
+		await tick();
+		expect(centerLabel()).toBe('Gauteng');
+		expect(target.querySelector('svg')?.textContent).toContain('80.0% pass rate');
+
+		gauteng.dispatchEvent(new MouseEvent('mouseleave'));
+		await tick();
+		expect(centerLabel()).toBe('Learners who wrote');
+
+		gauteng.dispatchEvent(new FocusEvent('focus'));
+		await tick();
+		expect(centerLabel()).toBe('Gauteng');
+
+		gauteng.dispatchEvent(new FocusEvent('blur'));
+		await tick();
+		expect(centerLabel()).toBe('Learners who wrote');
 	});
 });

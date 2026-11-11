@@ -1,18 +1,13 @@
 <script lang="ts">
 	import type { SubjectRegionBreakdown } from '$lib/types/dashboard';
-	import { passRateColor } from './school-hierarchy';
-	import { cn, toTitleCase } from '$lib/utils';
+	import { toTitleCase } from '$lib/utils';
 
-	/**
-	 * Per-province or per-district results for one subject, shown as a donut of
-	 * learners who wrote plus a drill-in legend. Slice size is the region's share
-	 * of learners who wrote, and the legend carries each region's pass rate.
-	 */
+	/** Region shares of learners who wrote, with hover details and slice drill-in. */
 	interface Props {
 		rows: SubjectRegionBreakdown[];
-		/** Region level shown in the legend label. */
+		/** Region level shown in the chart label. */
 		kind: 'province' | 'district';
-		/** Currently selected region, highlighted in the legend. */
+		/** Currently selected region. */
 		selected?: string | null;
 		onSelect: (name: string) => void;
 	}
@@ -78,11 +73,11 @@
 
 <figure class="space-y-5" aria-label={`${label} share of learners who wrote`}>
 	{#if totalWrote > 0}
-		<div class="relative mx-auto w-56 max-w-full">
+		<div class="relative mx-auto w-72 max-w-full">
 			<svg
 				viewBox="0 0 200 200"
 				class="block w-full"
-				role="img"
+				role="group"
 				aria-label={`Share of learners who wrote by ${kind}: ${slices
 					.map((slice) => `${toTitleCase(slice.row.name)} ${formatShare(slice.share)}`)
 					.join(', ')}`}
@@ -99,6 +94,16 @@
 					{#if slice.length > 0.01}
 						<circle
 							data-region-slice={slice.row.name}
+							role="button"
+							tabindex="0"
+							aria-label={`Show ${toTitleCase(slice.row.name)}: ${formatShare(slice.share)} of learners wrote, ${formatRate(slice.row.percentAchieved)} pass rate`}
+							aria-current={slice.row.name === selected ? 'true' : undefined}
+							onmouseenter={() => (hovered = slice.row.name)}
+							onmouseleave={() => (hovered = null)}
+							onfocus={() => (hovered = slice.row.name)}
+							onblur={() => (hovered = null)}
+							onclick={() => onSelect(slice.row.name)}
+							onkeydown={(event) => handleKey(event, slice.row.name)}
 							cx={center}
 							cy={center}
 							r={radius}
@@ -108,7 +113,8 @@
 							stroke-dasharray={`${Math.max(slice.length - 2, 0.2)} ${circumference}`}
 							stroke-dashoffset={-slice.offset}
 							transform={`rotate(-90 ${center} ${center})`}
-							class="motion-safe:transition-opacity"
+							class="cursor-pointer motion-safe:transition-opacity"
+							pointer-events="visibleStroke"
 							opacity={hovered && hovered !== slice.row.name ? 0.45 : 1}
 						>
 							<title>
@@ -118,82 +124,68 @@
 						</circle>
 					{/if}
 				{/each}
-				<text
-					x={center}
-					y={hoveredSlice ? 90 : 94}
-					text-anchor="middle"
-					class="fill-muted-foreground text-[9px]"
-				>
-					{hoveredSlice ? toTitleCase(hoveredSlice.row.name) : 'Learners who wrote'}
-				</text>
-				<text
-					x={center}
-					y={hoveredSlice ? 110 : 114}
-					text-anchor="middle"
-					class="fill-foreground text-lg font-semibold tabular-nums"
-				>
-					{hoveredSlice ? formatShare(hoveredSlice.share) : totalWrote.toLocaleString()}
-				</text>
-				{#if hoveredSlice}
-					<text x={center} y={126} text-anchor="middle" class="fill-muted-foreground text-[9px]">
-						{formatRate(hoveredSlice.row.percentAchieved)} pass rate
-					</text>
-				{:else}
-					<text x={center} y={130} text-anchor="middle" class="fill-muted-foreground text-[9px]">
-						{ordered.length}
-						{ordered.length === 1 ? kind : `${kind}s`}
-					</text>
-				{/if}
+				{#key hoveredSlice?.row.name ?? null}
+					<g class="chart-details" pointer-events="none">
+						<text
+							x={center}
+							y={hoveredSlice ? 90 : 94}
+							text-anchor="middle"
+							class="fill-muted-foreground text-[9px]"
+						>
+							{hoveredSlice ? toTitleCase(hoveredSlice.row.name) : 'Learners who wrote'}
+						</text>
+						<text
+							x={center}
+							y={hoveredSlice ? 110 : 114}
+							text-anchor="middle"
+							class="fill-foreground text-lg font-semibold tabular-nums"
+						>
+							{hoveredSlice ? formatShare(hoveredSlice.share) : totalWrote.toLocaleString()}
+						</text>
+						{#if hoveredSlice}
+							<text
+								x={center}
+								y={126}
+								text-anchor="middle"
+								class="fill-muted-foreground text-[9px]"
+							>
+								{formatRate(hoveredSlice.row.percentAchieved)} pass rate
+							</text>
+						{:else}
+							<text
+								x={center}
+								y={130}
+								text-anchor="middle"
+								class="fill-muted-foreground text-[9px]"
+							>
+								{ordered.length}
+								{ordered.length === 1 ? kind : `${kind}s`}
+							</text>
+						{/if}
+					</g>
+				{/key}
 			</svg>
 		</div>
 	{:else}
 		<p class="py-8 text-center text-xs text-muted-foreground">No learner counts for this year.</p>
 	{/if}
-
-	<ul class="space-y-0.5" aria-label={`${label} breakdown`}>
-		{#each slices as slice (slice.row.name)}
-			{@const isSelected = slice.row.name === selected}
-			<li>
-				<button
-					type="button"
-					data-region-row={slice.row.name}
-					aria-current={isSelected ? 'true' : undefined}
-					aria-label={`Show ${toTitleCase(slice.row.name)}`}
-					class={cn(
-						'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none',
-						isSelected && 'bg-primary/15'
-					)}
-					onmouseenter={() => (hovered = slice.row.name)}
-					onmouseleave={() => (hovered = null)}
-					onclick={() => onSelect(slice.row.name)}
-					onkeydown={(event) => handleKey(event, slice.row.name)}
-				>
-					<span
-						aria-hidden="true"
-						class="size-2.5 shrink-0 rounded-sm"
-						style:background={slicePaint(slice.alpha)}
-					></span>
-					<span
-						class={cn(
-							'min-w-0 flex-1 truncate text-sm',
-							isSelected ? 'font-medium text-primary' : 'text-foreground'
-						)}
-					>
-						{toTitleCase(slice.row.name)}
-					</span>
-					<span
-						class="w-12 text-right text-xs font-medium tabular-nums"
-						style:color={slice.row.percentAchieved === null
-							? undefined
-							: passRateColor(slice.row.percentAchieved)}
-					>
-						{formatRate(slice.row.percentAchieved)}
-					</span>
-					<span class="w-10 text-right text-xs text-muted-foreground tabular-nums">
-						{formatShare(slice.share)}
-					</span>
-				</button>
-			</li>
-		{/each}
-	</ul>
 </figure>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.chart-details {
+			animation: reveal-details 180ms ease-out;
+		}
+	}
+
+	@keyframes reveal-details {
+		from {
+			opacity: 0;
+			transform: translateY(3px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+</style>
