@@ -15,51 +15,42 @@ export type SubjectCategory =
 	| 'commerce'
 	| 'technology';
 
-export type ThumbnailVariant = 'questions' | 'table' | 'figure' | 'prose';
-
 interface CategoryStyle {
 	label: string;
 	badgeClass: string;
 	dotClass: string;
-	thumbnail: ThumbnailVariant;
 }
 
 export const categoryStyles: Record<SubjectCategory, CategoryStyle> = {
 	mathematics: {
 		label: 'Maths',
 		badgeClass: 'bg-emerald-600 text-white',
-		dotClass: 'bg-emerald-600',
-		thumbnail: 'figure'
+		dotClass: 'bg-emerald-600'
 	},
 	sciences: {
 		label: 'Science',
 		badgeClass: 'bg-sky-600 text-white',
-		dotClass: 'bg-sky-600',
-		thumbnail: 'figure'
+		dotClass: 'bg-sky-600'
 	},
 	languages: {
 		label: 'Language',
 		badgeClass: 'bg-rose-500 text-white',
-		dotClass: 'bg-rose-500',
-		thumbnail: 'prose'
+		dotClass: 'bg-rose-500'
 	},
 	humanities: {
 		label: 'Humanities',
 		badgeClass: 'bg-violet-500 text-white',
-		dotClass: 'bg-violet-500',
-		thumbnail: 'prose'
+		dotClass: 'bg-violet-500'
 	},
 	commerce: {
 		label: 'Commerce',
 		badgeClass: 'bg-amber-500 text-amber-950',
-		dotClass: 'bg-amber-500',
-		thumbnail: 'table'
+		dotClass: 'bg-amber-500'
 	},
 	technology: {
 		label: 'Tech',
 		badgeClass: 'bg-cyan-600 text-white',
-		dotClass: 'bg-cyan-600',
-		thumbnail: 'questions'
+		dotClass: 'bg-cyan-600'
 	}
 };
 

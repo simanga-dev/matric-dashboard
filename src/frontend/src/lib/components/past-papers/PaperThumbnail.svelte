@@ -2,11 +2,10 @@
 	import { cn } from '$lib/utils';
 	import type { PastPaper } from '$lib/types/past-papers';
 	import { FileText } from '@lucide/svelte';
-	import { paperLabel, type ThumbnailVariant } from './papers';
+	import { paperLabel } from './papers';
 
 	interface Props {
 		paper: PastPaper;
-		variant?: ThumbnailVariant;
 		compact?: boolean;
 		fill?: boolean;
 	}

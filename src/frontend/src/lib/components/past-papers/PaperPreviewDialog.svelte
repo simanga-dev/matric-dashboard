@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteMap } from 'svelte/reactivity';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { pastPaperFileUrl } from '$lib/api/past-papers';
@@ -26,7 +27,7 @@
 	let tab = $state<Tab>('paper');
 	// Blob URLs cached per document id so switching between the paper and its
 	// memo reuses an already-loaded document instead of refetching.
-	let cache = $state<Map<string, LoadState>>(new Map());
+	const cache = new SvelteMap<string, LoadState>();
 	let doc = $state<LoadState>({ status: 'loading' });
 	let attempt = $state(0);
 
@@ -38,7 +39,7 @@
 		if (!paper) return;
 		if (paperId !== paper.id) {
 			paperId = paper.id;
-			cache = new Map();
+			cache.clear();
 			doc = { status: 'loading' };
 		}
 		tab = startWithMemo && paper.memoId ? 'memo' : 'paper';

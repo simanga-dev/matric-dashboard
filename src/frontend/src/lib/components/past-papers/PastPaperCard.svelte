@@ -50,10 +50,10 @@
 					onclick={() => onPreview(paper)}
 					aria-label={`Preview ${title}, ${session}`}
 				>
-					<PaperThumbnail {paper} variant={theme.thumbnail} fill />
+					<PaperThumbnail {paper} fill />
 				</button>
 			{:else}
-				<PaperThumbnail {paper} variant={theme.thumbnail} fill />
+				<PaperThumbnail {paper} fill />
 			{/if}
 		</div>
 
