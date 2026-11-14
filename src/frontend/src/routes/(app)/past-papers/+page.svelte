@@ -5,21 +5,21 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import { cn } from '$lib/utils';
+	import { cn, hasPermission, Permissions } from '$lib/utils';
+	import * as m from '$lib/paraglide/messages';
 	import { pastPaperFileUrl } from '$lib/api/past-papers';
 	import {
 		PastPaperCard,
 		PaperPreviewDialog,
 		FilterMenu,
 		PaperThumbnail,
-		categoryStyles,
+		UploadPaperDialog,
 		formatFileSize,
 		isPreviewable,
 		kindLabels,
 		languageLabels,
 		paperLabel,
-		sessionLabels,
-		subjectCategory
+		sessionLabels
 	} from '$lib/components/past-papers';
 	import {
 		ALL_KINDS,
@@ -52,6 +52,7 @@
 		Search,
 		Tags,
 		Timer,
+		Upload,
 		X
 	} from '@lucide/svelte';
 	import type { PageProps } from './$types';
@@ -61,6 +62,9 @@
 	const filters = $derived(data.filters);
 	const papers = $derived(data.papers);
 	const facets = $derived(data.facets);
+	// The route is public, so `data.user` is null for anonymous visitors.
+	const canUpload = $derived(hasPermission(data.user, Permissions.PastPapers.Manage));
+	let uploadOpen = $state(false);
 
 	const sortOptions: { value: PastPaperSort; label: string }[] = [
 		{ value: 'newest', label: 'Newest first' },
@@ -190,6 +194,13 @@
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2">
+			{#if canUpload}
+				<Button size="sm" class="h-8 gap-1.5 text-xs" onclick={() => (uploadOpen = true)}>
+					<Upload class="size-3.5" />
+					{m.pastPapers_upload_button()}
+				</Button>
+			{/if}
+
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -443,11 +454,7 @@
 							onclick={() => preview(paper)}
 							aria-label={`Preview ${title}, ${sessionLabels[paper.session]} ${paper.year}`}
 						>
-							<PaperThumbnail
-								{paper}
-								variant={categoryStyles[subjectCategory(paper.subject)].thumbnail}
-								compact
-							/>
+							<PaperThumbnail {paper} compact />
 						</button>
 
 						<div class="min-w-0 flex-1">
@@ -571,3 +578,7 @@
 	startWithMemo={previewMemo}
 	onClose={() => (previewPaper = null)}
 />
+
+{#if canUpload}
+	<UploadPaperDialog bind:open={uploadOpen} />
+{/if}

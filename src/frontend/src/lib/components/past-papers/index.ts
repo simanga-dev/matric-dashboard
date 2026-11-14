@@ -3,3 +3,5 @@ export { default as PaperThumbnail } from './PaperThumbnail.svelte';
 export { default as PaperPreviewDialog } from './PaperPreviewDialog.svelte';
 export { default as FilterMenu } from './FilterMenu.svelte';
 export * from './papers';
+export { default as UploadPaperDialog } from './UploadPaperDialog.svelte';
+export * from './upload';

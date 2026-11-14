@@ -48,6 +48,8 @@
 	"audit_action_adminSetRolePermissions": "Permissions updated",
 	"audit_action_avatarUpload": "Avatar uploaded",
 	"audit_action_avatarRemove": "Avatar removed",
+	"audit_action_pastPaperUpload": "Past paper uploaded",
+	"audit_action_pastPaperUploadConflict": "Past paper upload rejected (already exists)",
 	"audit_action_twoFactorEnabled": "Two-factor authentication enabled",
 	"audit_action_twoFactorDisabled": "Two-factor authentication disabled",
 	"audit_action_twoFactorLoginSuccess": "Two-factor login",

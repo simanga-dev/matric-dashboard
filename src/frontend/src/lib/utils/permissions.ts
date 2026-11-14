@@ -19,6 +19,9 @@ export const Permissions = {
 	SearchIndex: {
 		Manage: 'search_index.manage'
 	},
+	PastPapers: {
+		Manage: 'past_papers.manage'
+	},
 	Users: {
 		View: 'users.view',
 		ViewPii: 'users.view_pii',
