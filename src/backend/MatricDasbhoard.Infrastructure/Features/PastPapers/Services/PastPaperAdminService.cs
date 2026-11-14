@@ -19,14 +19,15 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// invalidates the cached catalog. Every rule enforced by the request validator is re-checked here, so the
 /// service is safe to call from any entry point. Existing objects are never overwritten: a fresh storage
 /// listing rejects case-insensitive duplicates early, and the write itself is a conditional create.
-/// Thumbnails are not generated server-side: clients fall back gracefully when the thumbnail endpoint
-/// returns 404.
+/// After a successful upload, thumbnail generation is queued in the background; until it completes the
+/// thumbnail endpoint returns 404 and clients fall back gracefully.
 /// </summary>
 internal sealed class PastPaperAdminService(
     IFileStorageService fileStorageService,
     HybridCache hybridCache,
     IAuditService auditService,
     IUserContext userContext,
+    IPastPaperThumbnailQueue thumbnailQueue,
     TimeProvider timeProvider,
     ILogger<PastPaperAdminService> logger) : IPastPaperAdminService
 {
@@ -89,9 +90,10 @@ internal sealed class PastPaperAdminService(
             userContext.UserId, paper.Id, paper.Key, paper.SizeBytes);
 
         // The object is stored: from here on nothing may turn the request into a failure, and a client
-        // disconnect must not skip cache invalidation or the audit record.
+        // disconnect must not skip cache invalidation, the audit record, or the thumbnail job.
         await InvalidateCatalogAsync();
         await AuditSafeAsync(AuditActions.PastPaperUpload, paper, reason: null);
+        EnqueueThumbnailSafe(paper);
 
         return Result<PastPaperOutput>.Success(new PastPaperOutput(
             paper.Id, paper.Title, paper.Subject, paper.Year, paper.Session, paper.Grade, paper.PaperNumber,
@@ -212,6 +214,22 @@ internal sealed class PastPaperAdminService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to invalidate the past paper catalog cache after an upload");
+        }
+    }
+
+    /// <summary>
+    /// Queues thumbnail generation for the stored paper. A failure only leaves the paper without a thumbnail
+    /// until the daily backfill runs, so it is logged rather than surfaced.
+    /// </summary>
+    private void EnqueueThumbnailSafe(ParsedPastPaper paper)
+    {
+        try
+        {
+            thumbnailQueue.Enqueue(paper.Key);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to queue thumbnail generation for past paper '{PaperId}'", paper.Id);
         }
     }
 

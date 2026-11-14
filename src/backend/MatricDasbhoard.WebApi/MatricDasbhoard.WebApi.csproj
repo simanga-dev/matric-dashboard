@@ -43,4 +43,7 @@
         <InternalsVisibleTo Include="MatricDasbhoard.Api.Tests" />
     </ItemGroup>
 
+    <!-- Builds the isolated PDF thumbnail renderer and copies it to thumbnail-renderer/ on build and publish. -->
+    <Import Project="../MatricDasbhoard.ThumbnailRenderer/ThumbnailRenderer.targets" />
+
 </Project>

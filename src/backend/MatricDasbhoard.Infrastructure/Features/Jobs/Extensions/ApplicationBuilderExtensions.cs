@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Hangfire;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
@@ -82,10 +83,7 @@ public static class ApplicationBuilderExtensions
 
         foreach (var job in jobDefinitions)
         {
-            jobManager.AddOrUpdate(
-                job.JobId,
-                () => ExecuteJobAsync(job.JobId),
-                job.CronExpression);
+            AddOrUpdateRecurringJob(jobManager, job.JobId, job.CronExpression, jobDefinitions);
 
             logger.LogInformation("Registered recurring job '{JobId}' with cron '{CronExpression}'",
                 job.JobId, job.CronExpression);
@@ -103,6 +101,7 @@ public static class ApplicationBuilderExtensions
     {
         using var scope = serviceProvider.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MatricDasbhoardDbContext>();
+        var jobDefinitions = scope.ServiceProvider.GetServices<IRecurringJobDefinition>().ToList();
 
         var pausedJobs = await dbContext.PausedJobs.ToListAsync();
 
@@ -115,10 +114,7 @@ public static class ApplicationBuilderExtensions
         {
             JobManagementService.PausedJobCrons[pausedJob.JobId] = pausedJob.OriginalCron;
 
-            jobManager.AddOrUpdate(
-                pausedJob.JobId,
-                () => ExecuteJobAsync(pausedJob.JobId),
-                JobManagementService.NeverCron);
+            AddOrUpdateRecurringJob(jobManager, pausedJob.JobId, JobManagementService.NeverCron, jobDefinitions);
 
             logger.LogInformation(
                 "Restored pause state for job '{JobId}' (original cron: '{OriginalCron}')",
@@ -127,6 +123,46 @@ public static class ApplicationBuilderExtensions
 
         logger.LogInformation("Restored {Count} paused job state(s) from database", pausedJobs.Count);
     }
+
+    /// <summary>
+    /// Registers or updates a recurring job, routing it through <see cref="ExecuteJobWithoutRetryAsync"/> when
+    /// its definition opts out of retries (see <see cref="DisablesRetries"/>). Every registration path (startup,
+    /// pause restore, pause, resume, restore) must use this so the retry policy survives pause and resume.
+    /// </summary>
+    /// <param name="jobManager">The Hangfire recurring job manager.</param>
+    /// <param name="jobId">The job identifier.</param>
+    /// <param name="cron">The cron expression to schedule.</param>
+    /// <param name="jobDefinitions">All registered definitions, used to look up the retry policy.</param>
+    internal static void AddOrUpdateRecurringJob(
+        IRecurringJobManager jobManager, string jobId, string cron, IEnumerable<IRecurringJobDefinition> jobDefinitions)
+    {
+        var definition = jobDefinitions.FirstOrDefault(d => d.JobId == jobId);
+        if (definition is not null && DisablesRetries(definition))
+        {
+            jobManager.AddOrUpdate(jobId, () => ExecuteJobWithoutRetryAsync(jobId), cron);
+        }
+        else
+        {
+            jobManager.AddOrUpdate(jobId, () => ExecuteJobAsync(jobId), cron);
+        }
+    }
+
+    /// <summary>
+    /// Returns whether a definition class is annotated with <c>[AutomaticRetry(Attempts = 0)]</c>. Hangfire reads
+    /// filter attributes from the invoked method, which is always one of the static entry points here, so the
+    /// attribute on the definition class is translated into the choice of entry point.
+    /// </summary>
+    /// <param name="definition">The recurring job definition.</param>
+    /// <returns><c>true</c> when failed runs must not be retried.</returns>
+    internal static bool DisablesRetries(IRecurringJobDefinition definition) =>
+        definition.GetType().GetCustomAttribute<AutomaticRetryAttribute>() is { Attempts: 0 };
+
+    /// <summary>
+    /// Same as <see cref="ExecuteJobAsync"/>, but a failed run is not retried by Hangfire.
+    /// </summary>
+    /// <param name="jobId">The job identifier to resolve and execute.</param>
+    [AutomaticRetry(Attempts = 0)]
+    public static Task ExecuteJobWithoutRetryAsync(string jobId) => ExecuteJobAsync(jobId);
 
     /// <summary>
     /// Resolves a job definition from DI and executes it.

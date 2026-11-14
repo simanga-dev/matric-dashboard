@@ -19,6 +19,8 @@ COPY ["MatricDasbhoard.Infrastructure/MatricDasbhoard.Infrastructure.csproj", "M
 COPY ["MatricDasbhoard.ServiceDefaults/MatricDasbhoard.ServiceDefaults.csproj", "MatricDasbhoard.ServiceDefaults/"]
 COPY ["MatricDasbhoard.WebApi/MatricDasbhoard.WebApi.csproj", "MatricDasbhoard.WebApi/"]
 COPY ["HealthProbe/HealthProbe.csproj", "HealthProbe/"]
+COPY ["MatricDasbhoard.ThumbnailRenderer/MatricDasbhoard.ThumbnailRenderer.csproj", "MatricDasbhoard.ThumbnailRenderer/"]
+COPY ["MatricDasbhoard.ThumbnailRenderer/ThumbnailRenderer.targets", "MatricDasbhoard.ThumbnailRenderer/"]
 
 # Restore dependencies
 RUN dotnet restore "MatricDasbhoard.WebApi/MatricDasbhoard.WebApi.csproj" \

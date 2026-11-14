@@ -3,6 +3,7 @@ using MatricDasbhoard.Application.Caching.Constants;
 using MatricDasbhoard.Application.Features.Audit;
 using MatricDasbhoard.Application.Features.FileStorage;
 using MatricDasbhoard.Application.Features.FileStorage.Dtos;
+using MatricDasbhoard.Application.Features.PastPapers;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Enums;
 using MatricDasbhoard.Application.Features.PastPapers.Parsing;
@@ -25,6 +26,7 @@ public class PastPaperAdminServiceTests
     private readonly IFileStorageService _storage = Substitute.For<IFileStorageService>();
     private readonly HybridCache _cache = Substitute.For<HybridCache>();
     private readonly IAuditService _audit = Substitute.For<IAuditService>();
+    private readonly IPastPaperThumbnailQueue _thumbnailQueue = Substitute.For<IPastPaperThumbnailQueue>();
     private readonly PastPaperAdminService _sut;
     private byte[]? _stored;
 
@@ -46,7 +48,7 @@ public class PastPaperAdminServiceTests
                 return Result.Success();
             });
 
-        _sut = new PastPaperAdminService(_storage, _cache, _audit, userContext, clock,
+        _sut = new PastPaperAdminService(_storage, _cache, _audit, userContext, _thumbnailQueue, clock,
             NullLogger<PastPaperAdminService>.Instance);
     }
 
@@ -362,6 +364,52 @@ public class PastPaperAdminServiceTests
 
         Assert.True(result.IsSuccess);
         await AssertAudited(AuditActions.PastPaperUpload);
+    }
+
+    [Fact]
+    public async Task Upload_Success_QueuesThumbnailForStoredKey()
+    {
+        var result = await _sut.UploadAsync(Input(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        _thumbnailQueue.Received(1).Enqueue(Nov2025Folder + "Mathematics/Mathematics P1 Eng Nov 2025.pdf");
+    }
+
+    [Fact]
+    public async Task Upload_ThumbnailQueueThrows_StillSucceedsAndAudits()
+    {
+        _thumbnailQueue.When(q => q.Enqueue(Arg.Any<string>()))
+            .Do(_ => throw new InvalidOperationException("job storage down"));
+
+        var result = await _sut.UploadAsync(Input(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        await _cache.Received(1).RemoveAsync(CacheKeys.PastPaperCatalog, Arg.Any<CancellationToken>());
+        await AssertAudited(AuditActions.PastPaperUpload);
+    }
+
+    [Fact]
+    public async Task Upload_Conflict_DoesNotQueueThumbnail()
+    {
+        ReturnsListing(Nov2025Folder + "Mathematics/Mathematics P1 Eng Nov 2025.pdf");
+
+        var result = await _sut.UploadAsync(Input(), CancellationToken.None);
+
+        Assert.Equal(ErrorType.Conflict, result.ErrorType);
+        _thumbnailQueue.DidNotReceive().Enqueue(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task Upload_StorageFailure_DoesNotQueueThumbnail()
+    {
+        _storage.CreateAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<long>(), Arg.Any<string>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(ErrorMessages.FileStorage.UploadFailed, ErrorType.ServiceUnavailable));
+
+        var result = await _sut.UploadAsync(Input(), CancellationToken.None);
+
+        Assert.Equal(ErrorType.ServiceUnavailable, result.ErrorType);
+        _thumbnailQueue.DidNotReceive().Enqueue(Arg.Any<string>());
     }
 
     private async Task AssertNotCreated() =>

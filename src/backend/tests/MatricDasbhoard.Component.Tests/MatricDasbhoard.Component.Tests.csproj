@@ -24,4 +24,7 @@
         <ProjectReference Include="../../MatricDasbhoard.Domain/MatricDasbhoard.Domain.csproj" />
     </ItemGroup>
 
+    <!-- Copies the real thumbnail renderer next to the tests for ProcessPdfThumbnailRendererTests. -->
+    <Import Project="../../MatricDasbhoard.ThumbnailRenderer/ThumbnailRenderer.targets" />
+
 </Project>

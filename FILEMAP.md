@@ -40,7 +40,7 @@ Quick-reference for "when you change X, also update Y" and "where does X live?"
 | **WebApi response DTO** (add/rename/remove property) | Mapper, `Api.Tests/Contracts/ResponseContracts.cs` |
 | **WebApi validator** (change rules) | Consider matching client validation UX |
 | **`Program.cs`** (change middleware order) | Test full request pipeline - order matters for auth, CORS, rate limiting; update `CustomWebApplicationFactory` if new services need mocking |
-| **`Directory.Packages.props`** (change version) | `dotnet build` to verify compatibility |
+| **`Directory.Packages.props`** (change version) | `dotnet build` to verify compatibility; `SkiaSharp` and `PDFtoImage` must move together (PDFtoImage 5.2.x needs SkiaSharp 3.119.x, 5.3+ needs 4.x); PDFtoImage is referenced only by `MatricDasbhoard.ThumbnailRenderer` |
 | **`Directory.Build.props`** (change TFM/settings) | All projects in solution |
 | **`BaseEntity.cs`** | `BaseEntityConfiguration`, `AuditingInterceptor`, all entities |
 | **`BaseEntityConfiguration.cs`** | All entity configurations that extend it |
@@ -60,8 +60,13 @@ Quick-reference for "when you change X, also update Y" and "where does X live?"
 | **`IImageProcessingService`** (change avatar processing) | `ImageProcessingService`, `UserService.UploadAvatarAsync` |
 | **`ApplicationUser.HasAvatar`** (change avatar flag) | `UserOutput`, `AdminUserOutput`, `UserResponse`, `AdminUserResponse`, `UserMapper`, `AdminMapper` |
 | **Avatar endpoints** (`PUT/DELETE/GET`) | `UploadAvatarRequest`, `UploadAvatarRequestValidator`, `UserMapper` |
-| **Past paper upload** (`POST /api/v1/past-papers`, `AdminPastPapersController`) | `UploadPastPaperRequest`, `UploadPastPaperRequestValidator`, `PastPapersMapper.ToInput`, `IPastPaperAdminService` / `PastPaperAdminService` (fresh listing for case-insensitive duplicates, conditional `IFileStorageService.CreateAsync`), `RateLimitPolicies.PastPaperUploads` (`RateLimitingOptions.PastPaperUploads`, all three `appsettings*.json`), `AuditActions.PastPaperUpload` / `PastPaperUploadConflict` (frontend `audit.ts` labels), `CustomWebApplicationFactory` mock, `AdminPastPapersControllerTests`, frontend upload form; requires `past_papers.manage` |
+| **Past paper upload** (`POST /api/v1/past-papers`, `AdminPastPapersController`) | `UploadPastPaperRequest`, `UploadPastPaperRequestValidator`, `PastPapersMapper.ToInput`, `IPastPaperAdminService` / `PastPaperAdminService` (fresh listing for case-insensitive duplicates, conditional `IFileStorageService.CreateAsync`), `RateLimitPolicies.PastPaperUploads` (`RateLimitingOptions.PastPaperUploads`, all three `appsettings*.json`), `AuditActions.PastPaperUpload` / `PastPaperUploadConflict` (frontend `audit.ts` labels), `CustomWebApplicationFactory` mock, `AdminPastPapersControllerTests`, frontend upload form; requires `past_papers.manage`. On success queues thumbnail generation via `IPastPaperThumbnailQueue` (failures logged, never fail the upload) |
 | **`PastPaperUploadRules`** (size limit, filename sanitising, session folder/marker layout) | Must stay round-trippable through `PastPaperKeyParser.Parse` (`PastPaperUploadRulesTests`), `UploadPastPaperRequestValidator`, `PastPaperAdminService`, controller `[RequestSizeLimit]`/`[RequestFormLimits]`, frontend `BODY_SIZE_LIMIT` (Dockerfile, Compose, AppHost, `.env*.example`) must stay above it |
+| **`PastPaperThumbnailRules`** (thumbnail key `thumbnails/{key}.webp`, failure marker `thumbnails/{key}.failed`, 480 px bound, `IsValidPaperKey`) | `PastPaperService.OpenThumbnailAsync` (read side), `PastPaperThumbnailService` (write side, markers, backfill listing prefix), `MatricDasbhoard.ThumbnailRenderer` (`MaxDimension` duplicated in `Program.cs`), `scripts/upload_nsc_papers_to_s3.py` (must produce the same keys), `PastPaperThumbnailRulesTests`, `docs/past-paper-thumbnails.md` |
+| **Thumbnail generation** (`IPastPaperThumbnailService`, `IPdfThumbnailRenderer`, `IPastPaperThumbnailQueue`) | `PastPaperThumbnailService`, `ProcessPdfThumbnailRenderer`, `PastPaperThumbnailJob` (one-off, `[Queue("thumbnails")]` served by a single-worker server in `AddJobScheduling`, bounded `[AutomaticRetry]`; only `ServiceUnavailable` throws), `PastPaperThumbnailBackfillJob` (recurring, `[AutomaticRetry(Attempts = 0)]`), `HangfirePastPaperThumbnailQueue` / `DisabledPastPaperThumbnailQueue` (both registered in `AddJobScheduling`), `PastPaperAdminService`, component tests `PastPaperThumbnail*Tests` / `ProcessPdfThumbnailRendererTests` |
+| **`MatricDasbhoard.ThumbnailRenderer`** (child process: CLI `<input.pdf> <output.webp>`, exit codes 0/2/3, stdout start marker, WebP settings) | Exit codes and `StartedMarker` mirrored in `ProcessPdfThumbnailRenderer` (`ExitSuccess`, `ExitInvalidPdf`, `ExitUnexpected`, `RendererStartedMarker`, `MapExitCode`), `ProcessPdfThumbnailRendererTests` (runs the real child), `ThumbnailRenderer.targets` (imported by `MatricDasbhoard.WebApi.csproj` and `MatricDasbhoard.Component.Tests.csproj`; copies to `thumbnail-renderer/`, publish keeps only `ThumbnailRendererPublishRuntimes`), backend `Dockerfile` (must COPY the renderer `.csproj` and `ThumbnailRenderer.targets` before restore), `docs/past-paper-thumbnails.md` |
+| **`ThumbnailRendererOptions`** (`ThumbnailRenderer` section: path, timeout, heap limit, temp dir) | `appsettings.json`, `appsettings.Testing.json`, `ProcessPdfThumbnailRenderer`, `AddPastPaperServices` registration; `Validate` confines `RendererPath` to a `.dll` under `AppContext.BaseDirectory`; timeout feeds the child watchdog (`MATRIC_THUMBNAIL_WATCHDOG_SECONDS`, mirrored in renderer `Program.cs`) |
+| **Recurring job registration** (`ApplicationBuilderExtensions.AddOrUpdateRecurringJob`) | All registration paths must use it (startup, pause restore, `JobManagementService` pause/resume/restore) so `[AutomaticRetry(Attempts = 0)]` on a definition class keeps routing through `ExecuteJobWithoutRetryAsync` |
 | **`PastPaperKeyParser`** (canonical subjects, folder/session parsing) | `PastPaperKeyParser.Subjects` consumers (upload validator + service), `PastPaperUploadRules.SessionFolder`/`SessionMarker`, `PastPaperUploadRulesTests` |
 | **`AuditActions.cs`** (add action constant) | Service that logs it |
 | **`AuditEvent` entity** (change fields) | `AuditEventConfiguration`, `AuditService`, Application DTOs (`AuditEventOutput`), WebApi DTOs, `AuditMapper` |
@@ -79,14 +84,14 @@ Quick-reference for "when you change X, also update Y" and "where does X live?"
 | **`PiiMasker.cs`** (change masking rules) | `AdminMapper.WithMaskedPii` extensions, `PiiMaskerTests`, `AdminMapperPiiTests` |
 | **`RequirePermission` attribute** (add to endpoint) | Remove any class-level `[Authorize(Roles)]`; ensure permission is defined in `AppPermissions.cs` |
 | **`RoleManagementService`** (change role behavior) | Verify system role protection rules, check security stamp rotation |
-| **`IRecurringJobDefinition`** (add new job) | Register in `ServiceCollectionExtensions.AddJobScheduling()`, job auto-discovered at startup |
+| **`IRecurringJobDefinition`** (add new job) | Register in `ServiceCollectionExtensions.AddJobScheduling()`, job auto-discovered at startup; annotate the class with `[AutomaticRetry(Attempts = 0)]` to disable retries (honoured via `AddOrUpdateRecurringJob`) |
 | **Job scheduling config** (`ServiceCollectionExtensions.AddJobScheduling`) | `Program.cs` must call `AddJobScheduling()` and `UseJobScheduling()` |
 | **`RateLimitPolicies.cs`** (add/rename constant) | `RateLimiterExtensions.cs` policy registration, `RateLimitingOptions.cs` config class, `appsettings.json` section, `[EnableRateLimiting]` attribute on controllers |
 | **`RateLimitingOptions.cs`** (add/rename option class) | `RateLimiterExtensions.cs`, `appsettings.json`, `appsettings.Development.json` |
 | **`RateLimiterExtensions.cs`** (add policy) | Requires matching constant in `RateLimitPolicies.cs` and config in `RateLimitingOptions.cs` |
 | **`HostingOptions.cs`** (change hosting config shape) | `HostingExtensions.cs`, `appsettings.json`, `appsettings.Development.json` |
 | **`HostingExtensions.cs`** (change middleware behavior) | `Program.cs` |
-| **`Dockerfile`** (backend - change build/publish steps) | `.dockerignore`, verify published files don't include dev/test config |
+| **`Dockerfile`** (backend - change build/publish steps) | `.dockerignore`, verify published files don't include dev/test config, verify `thumbnail-renderer/` is in the publish output |
 | **`MatricDasbhoard.WebApi.csproj`** (add appsettings file) | If non-production: add `CopyToPublishDirectory="Never"` and matching `rm -f` in `Dockerfile` |
 | **Route constraint** (add/modify in `Routing/`) | `Program.cs` constraint registration, route templates using that constraint |
 | **`HealthCheckExtensions.cs`** (change endpoints/checks) | Frontend health proxy `+server.ts`, Dockerfile healthcheck command |
@@ -196,6 +201,7 @@ src/backend/MatricDasbhoard.{Layer}/
                    Routing/{Name}RouteConstraint.cs
                    Shared/RateLimitPolicies.cs
                    Program.cs
+  ThumbnailRenderer: Program.cs (child process, PDFtoImage), ThumbnailRenderer.targets (copy into consumers)
 ```
 
 ### Email Template Patterns
@@ -227,6 +233,9 @@ src/backend/MatricDasbhoard.Infrastructure/Features/Email/
 src/backend/MatricDasbhoard.Infrastructure/Features/Jobs/
   IRecurringJobDefinition.cs                          Interface for recurring jobs
   RecurringJobs/{JobName}Job.cs                       Recurring job implementations
+  PastPaperThumbnailJob.cs                            One-off job: thumbnail for an uploaded paper
+  Services/HangfirePastPaperThumbnailQueue.cs         IPastPaperThumbnailQueue via IBackgroundJobClient
+  Services/DisabledPastPaperThumbnailQueue.cs         No-op queue when JobScheduling is disabled
   Models/PausedJob.cs                                 Persisted pause state entity
   Configurations/PausedJobConfiguration.cs            EF config - hangfire.pausedjobs
   Services/JobManagementService.cs                    Admin API service (DB-backed pause)

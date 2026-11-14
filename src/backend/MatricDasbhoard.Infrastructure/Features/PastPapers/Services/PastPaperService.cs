@@ -192,14 +192,14 @@ internal sealed class PastPaperService(
             return Result<PastPaperFileOutput>.Failure(ErrorMessages.PastPapers.NotFound, ErrorType.NotFound);
         }
 
-        var opened = await fileStorageService.OpenReadAsync($"thumbnails/{entry.Key}.webp", cancellationToken);
+        var opened = await fileStorageService.OpenReadAsync(PastPaperThumbnailRules.KeyFor(entry.Key), cancellationToken);
         if (!opened.IsSuccess)
         {
             return Result<PastPaperFileOutput>.Failure(opened.Error ?? ErrorMessages.FileStorage.ReadFailed, opened.ErrorType ?? ErrorType.ServiceUnavailable);
         }
 
         return Result<PastPaperFileOutput>.Success(new PastPaperFileOutput(
-            opened.Value.Content, "image/webp", opened.Value.ContentLength,
+            opened.Value.Content, PastPaperThumbnailRules.ContentType, opened.Value.ContentLength,
             $"{id}.webp", true, null));
     }
 

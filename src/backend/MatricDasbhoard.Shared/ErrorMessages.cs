@@ -236,6 +236,8 @@ public static class ErrorMessages
         public const string MetadataMismatch = "The file name conflicts with the selected subject, year, or session.";
         public const string AlreadyExists = "A past paper with this file name already exists for the selected subject, year, and session.";
         public const string UploadFailed = "The past paper could not be stored. Please try again later.";
+        public const string ThumbnailRenderFailed = "The PDF could not be rendered as a thumbnail.";
+        public const string ThumbnailStorageFailed = "The thumbnail could not be read or stored. Please try again later.";
     }
 
     /// <summary>
