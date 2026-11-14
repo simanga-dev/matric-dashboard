@@ -180,5 +180,18 @@ public class RateLimitingOptionsValidationTests
         Assert.Empty(results);
     }
 
+    [Fact]
+    public void PastPaperUploadsLimitOptions_DefaultValues_Valid()
+    {
+        var options = new RateLimitingOptions.PastPaperUploadsLimitOptions();
+
+        var results = Validate(options);
+
+        Assert.Empty(results);
+        Assert.Equal(2, options.ConcurrentUploadLimit);
+        Assert.Equal(10, options.PermitLimit);
+        Assert.Equal(TimeSpan.FromMinutes(1), options.Window);
+    }
+
     #endregion
 }

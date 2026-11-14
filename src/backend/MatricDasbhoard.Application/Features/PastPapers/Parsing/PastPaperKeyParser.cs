@@ -41,6 +41,12 @@ public static partial class PastPaperKeyParser
     }.ToFrozenDictionary(s => s, s => s, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The canonical subject names, sorted alphabetically. Uploads must target one of these subjects.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Subjects =
+        Array.AsReadOnly(CanonicalSubjects.Values.Order(StringComparer.Ordinal).ToArray());
+
+    /// <summary>
     /// Known misspellings and alternate names in the published folder structure.
     /// </summary>
     private static readonly FrozenDictionary<string, string> SubjectAliases = new Dictionary<string, string>

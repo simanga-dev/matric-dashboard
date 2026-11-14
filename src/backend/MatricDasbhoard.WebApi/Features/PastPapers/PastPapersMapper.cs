@@ -2,6 +2,7 @@ using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.GetFacets;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.ListPastPapers;
+using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.UploadPastPaper;
 
 namespace MatricDasbhoard.WebApi.Features.PastPapers;
 
@@ -25,6 +26,19 @@ internal static class PastPapersMapper
         Sort: request.Sort,
         PageNumber: request.PageNumber,
         PageSize: request.PageSize);
+
+    /// <summary>
+    /// Maps a validated upload request to the application input. The caller owns and disposes
+    /// <paramref name="content"/>.
+    /// </summary>
+    public static UploadPastPaperInput ToInput(this UploadPastPaperRequest request, Stream content) => new(
+        Content: content,
+        ContentLength: request.File.Length,
+        UploadedFileName: request.File.FileName,
+        Subject: request.Subject,
+        Year: request.Year,
+        Session: request.Session,
+        FileName: request.FileName);
 
     /// <summary>
     /// Maps a page of papers to the paginated response.

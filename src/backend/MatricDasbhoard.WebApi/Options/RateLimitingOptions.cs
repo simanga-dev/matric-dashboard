@@ -65,6 +65,14 @@ public sealed class RateLimitingOptions
     public PastPaperFilesLimitOptions PastPaperFiles { get; init; } = new();
 
     /// <summary>
+    /// Gets or sets the past paper upload rate limiter configuration.
+    /// Applies a fixed-window limit and a concurrency limit to uploads, partitioned by authenticated user.
+    /// </summary>
+    [Required]
+    [ValidateObjectMembers]
+    public PastPaperUploadsLimitOptions PastPaperUploads { get; init; } = new();
+
+    /// <summary>
     /// Base configuration for a fixed-window rate limit policy.
     /// Provides shared properties for permit limit, time window, queue behavior, and processing order.
     /// </summary>
@@ -216,6 +224,32 @@ public sealed class RateLimitingOptions
         public PastPaperFilesLimitOptions()
         {
             PermitLimit = 60;
+            Window = TimeSpan.FromMinutes(1);
+            QueueLimit = 0;
+        }
+    }
+
+    /// <summary>
+    /// Configuration options for the past paper upload rate limiter: a fixed window chained with a
+    /// concurrency limit, both partitioned by authenticated user. Uploads are buffered up to 50 MB each,
+    /// so the concurrency limit bounds per-user memory and disk use.
+    /// Defaults to 10 requests per 1 minute and 2 concurrent uploads, with no queuing.
+    /// </summary>
+    public sealed class PastPaperUploadsLimitOptions : FixedWindowPolicyOptions
+    {
+        /// <summary>
+        /// Gets or sets the maximum number of uploads a single user may have in flight at once.
+        /// Requests beyond this limit are rejected with 429 until an upload completes.
+        /// </summary>
+        [Range(1, 100)]
+        public int ConcurrentUploadLimit { get; [UsedImplicitly] init; } = 2;
+
+        /// <summary>
+        /// Initializes default values for the past paper upload rate limiter.
+        /// </summary>
+        public PastPaperUploadsLimitOptions()
+        {
+            PermitLimit = 10;
             Window = TimeSpan.FromMinutes(1);
             QueueLimit = 0;
         }

@@ -30,4 +30,10 @@ public static class RateLimitPolicies
     /// Limit for public past paper file downloads, partitioned by IP address.
     /// </summary>
     public const string PastPaperFiles = "past-paper-files";
+
+    /// <summary>
+    /// Limit for authenticated past paper uploads: a fixed window chained with a concurrency limit,
+    /// partitioned by authenticated user.
+    /// </summary>
+    public const string PastPaperUploads = "past-paper-uploads";
 }

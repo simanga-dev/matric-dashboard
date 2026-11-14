@@ -122,6 +122,12 @@ public static class AuditActions
     /// <summary>Admin rebuilt the Meilisearch school directory index.</summary>
     public const string SearchIndexRebuild = "SearchIndexRebuild";
 
+    /// <summary>Admin uploaded a past paper file to the catalog.</summary>
+    public const string PastPaperUpload = "PastPaperUpload";
+
+    /// <summary>Admin past paper upload rejected because a paper already exists at the same key (case-insensitive).</summary>
+    public const string PastPaperUploadConflict = "PastPaperUploadConflict";
+
     /// <summary>Admin created or updated an OAuth provider configuration.</summary>
     public const string AdminUpdateOAuthProvider = "AdminUpdateOAuthProvider";
 

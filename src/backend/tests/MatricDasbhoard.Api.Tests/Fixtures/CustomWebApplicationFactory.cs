@@ -43,6 +43,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     public ISchoolSpatialService SchoolSpatialService { get; } = Substitute.For<ISchoolSpatialService>();
     public ISchoolSearchIndexService SchoolSearchIndexService { get; } = Substitute.For<ISchoolSearchIndexService>();
     public IPastPaperService PastPaperService { get; } = Substitute.For<IPastPaperService>();
+    public IPastPaperAdminService PastPaperAdminService { get; } = Substitute.For<IPastPaperAdminService>();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -92,6 +93,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IPastPaperService>();
             services.AddSingleton(PastPaperService);
+
+            services.RemoveAll<IPastPaperAdminService>();
+            services.AddSingleton(PastPaperAdminService);
 
             services.RemoveAll<IAuthenticationService>();
             services.AddSingleton(AuthenticationService);
@@ -169,5 +173,6 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         SchoolSpatialService.ClearSubstitute(ClearOptions.All);
         SchoolSearchIndexService.ClearSubstitute(ClearOptions.All);
         PastPaperService.ClearSubstitute(ClearOptions.All);
+        PastPaperAdminService.ClearSubstitute(ClearOptions.All);
     }
 }

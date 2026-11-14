@@ -56,10 +56,13 @@ Quick-reference for "when you change X, also update Y" and "where does X live?"
 | **`_base.liquid`** (shared email layout) | All rendered HTML emails, `FluidEmailTemplateRendererTests` layout assertions |
 | **`FluidEmailTemplateRenderer`** (change rendering/caching logic) | `FluidEmailTemplateRendererTests`, `TemplatedEmailSender` |
 | **`TemplatedEmailSender`** (change render+send wrapping) | `TemplatedEmailSenderTests`, services calling it |
-| **`IFileStorageService`** (change upload/download contract) | `S3FileStorageService`, any service using file storage |
+| **`IFileStorageService`** (change upload/download contract) | `S3FileStorageService`, any service using file storage; `CreateAsync` (conditional `If-None-Match: *`, 412/409 `ConditionalRequestConflict` mapped to `Conflict`) is relied on by `PastPaperAdminService` and `S3FileStorageServiceCreateTests` |
 | **`IImageProcessingService`** (change avatar processing) | `ImageProcessingService`, `UserService.UploadAvatarAsync` |
 | **`ApplicationUser.HasAvatar`** (change avatar flag) | `UserOutput`, `AdminUserOutput`, `UserResponse`, `AdminUserResponse`, `UserMapper`, `AdminMapper` |
 | **Avatar endpoints** (`PUT/DELETE/GET`) | `UploadAvatarRequest`, `UploadAvatarRequestValidator`, `UserMapper` |
+| **Past paper upload** (`POST /api/v1/past-papers`, `AdminPastPapersController`) | `UploadPastPaperRequest`, `UploadPastPaperRequestValidator`, `PastPapersMapper.ToInput`, `IPastPaperAdminService` / `PastPaperAdminService` (fresh listing for case-insensitive duplicates, conditional `IFileStorageService.CreateAsync`), `RateLimitPolicies.PastPaperUploads` (`RateLimitingOptions.PastPaperUploads`, all three `appsettings*.json`), `AuditActions.PastPaperUpload` / `PastPaperUploadConflict` (frontend `audit.ts` labels), `CustomWebApplicationFactory` mock, `AdminPastPapersControllerTests`, frontend upload form; requires `past_papers.manage` |
+| **`PastPaperUploadRules`** (size limit, filename sanitising, session folder/marker layout) | Must stay round-trippable through `PastPaperKeyParser.Parse` (`PastPaperUploadRulesTests`), `UploadPastPaperRequestValidator`, `PastPaperAdminService`, controller `[RequestSizeLimit]`/`[RequestFormLimits]`, frontend `BODY_SIZE_LIMIT` (Dockerfile, Compose, AppHost, `.env*.example`) must stay above it |
+| **`PastPaperKeyParser`** (canonical subjects, folder/session parsing) | `PastPaperKeyParser.Subjects` consumers (upload validator + service), `PastPaperUploadRules.SessionFolder`/`SessionMarker`, `PastPaperUploadRulesTests` |
 | **`AuditActions.cs`** (add action constant) | Service that logs it |
 | **`AuditEvent` entity** (change fields) | `AuditEventConfiguration`, `AuditService`, Application DTOs (`AuditEventOutput`), WebApi DTOs, `AuditMapper` |
 | **`HybridCache`** (change caching usage) | `NoOpHybridCache`, `UserCacheInvalidationInterceptor`, all services using `HybridCache`, `CustomWebApplicationFactory` mock |

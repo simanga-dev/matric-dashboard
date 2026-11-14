@@ -19,6 +19,22 @@ public interface IFileStorageService
     Task<Result> UploadAsync(string key, byte[] data, string contentType, CancellationToken ct);
 
     /// <summary>
+    /// Streams a new object into the store only when no object exists at <paramref name="key"/>
+    /// (conditional create via <c>If-None-Match: *</c>), so a concurrent writer can never be overwritten.
+    /// The stream is read from its current position and is not disposed.
+    /// </summary>
+    /// <param name="key">The object key (path) within the bucket.</param>
+    /// <param name="content">The file content.</param>
+    /// <param name="contentLength">The number of bytes to read from <paramref name="content"/>.</param>
+    /// <param name="contentType">The MIME content type of the file.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>
+    /// Success, a <c>Conflict</c> failure when an object already exists at the key, or a
+    /// <c>ServiceUnavailable</c> failure when the store rejects the upload.
+    /// </returns>
+    Task<Result> CreateAsync(string key, Stream content, long contentLength, string contentType, CancellationToken ct);
+
+    /// <summary>
     /// Downloads a file from the object store.
     /// </summary>
     /// <param name="key">The object key (path) within the bucket.</param>

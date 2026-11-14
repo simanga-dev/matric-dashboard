@@ -44,6 +44,7 @@ internal static class RateLimiterExtensions
             AddUserPolicy(opt, RateLimitPolicies.Sensitive, rateLimitOptions.Sensitive);
             AddUserPolicy(opt, RateLimitPolicies.AdminMutations, rateLimitOptions.AdminMutations);
             AddPastPaperFilesPolicy(opt, rateLimitOptions.PastPaperFiles);
+            AddPastPaperUploadsPolicy(opt, rateLimitOptions.PastPaperUploads);
         });
 
         return services;
@@ -175,6 +176,36 @@ internal static class RateLimiterExtensions
                 new ConcurrencyLimiter(new ConcurrencyLimiterOptions
                 {
                     PermitLimit = policyOptions.ConcurrentStreamLimit,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                })));
+        });
+    }
+
+    /// <summary>
+    /// Adds the past paper upload policy: a fixed-window limit chained with a concurrency limit, both
+    /// partitioned by authenticated user (falling back to client IP address). The concurrency lease is held
+    /// for the whole request, so one user cannot run many large uploads in parallel.
+    /// </summary>
+    private static void AddPastPaperUploadsPolicy(RateLimiterOptions options,
+        RateLimitingOptions.PastPaperUploadsLimitOptions policyOptions)
+    {
+        options.AddPolicy(RateLimitPolicies.PastPaperUploads, context =>
+        {
+            var partitionKey = context.User.Identity?.Name
+                               ?? context.Connection.RemoteIpAddress?.ToString();
+
+            if (partitionKey is null)
+            {
+                WarnAnonymousFallback(context);
+                partitionKey = "anonymous";
+            }
+
+            return RateLimitPartition.Get(partitionKey, _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(CreateFixedWindowOptions(policyOptions)),
+                new ConcurrencyLimiter(new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = policyOptions.ConcurrentUploadLimit,
                     QueueLimit = 0,
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst
                 })));

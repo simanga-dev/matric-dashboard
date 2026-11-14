@@ -29,6 +29,13 @@ public static class AppPermissions
         public const string Manage = "search_index.manage";
     }
 
+    /// <summary>Past paper catalog maintenance permissions.</summary>
+    public static class PastPapers
+    {
+        /// <summary>Upload past paper files.</summary>
+        public const string Manage = "past_papers.manage";
+    }
+
     /// <summary>
     /// The claim type used for permission claims in JWT tokens and role claims.
     /// </summary>

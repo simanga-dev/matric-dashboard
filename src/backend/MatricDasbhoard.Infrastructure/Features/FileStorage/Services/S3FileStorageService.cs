@@ -58,6 +58,58 @@ internal sealed class S3FileStorageService(
     }
 
     /// <inheritdoc />
+    public async Task<Result> CreateAsync(
+        string key, Stream content, long contentLength, string contentType, CancellationToken ct)
+    {
+        try
+        {
+            await EnsureBucketExistsAsync(ct);
+
+            var request = new PutObjectRequest
+            {
+                BucketName = _bucketName,
+                Key = key,
+                ContentType = contentType,
+                InputStream = content,
+                AutoCloseStream = false,
+                IfNoneMatch = "*"
+            };
+            request.Headers.ContentLength = contentLength;
+
+            await s3Client.PutObjectAsync(request, ct);
+            logger.LogDebug("Created object '{Key}' in bucket '{Bucket}' ({Size} bytes)",
+                key, _bucketName, contentLength);
+
+            return Result.Success();
+        }
+        catch (AmazonS3Exception ex) when (IsConditionalCreateConflict(ex))
+        {
+            logger.LogWarning("Conditional create of '{Key}' in bucket '{Bucket}' rejected ({Status}): object exists",
+                key, _bucketName, (int)ex.StatusCode);
+            return Result.Failure(ErrorMessages.FileStorage.AlreadyExists, ErrorType.Conflict);
+        }
+        catch (AmazonS3Exception ex)
+        {
+            logger.LogError(ex, "Failed to create object '{Key}' in bucket '{Bucket}'", key, _bucketName);
+            return Result.Failure(ErrorMessages.FileStorage.UploadFailed, ErrorType.ServiceUnavailable);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Unexpected error creating object '{Key}' in bucket '{Bucket}'", key, _bucketName);
+            return Result.Failure(ErrorMessages.FileStorage.UploadFailed, ErrorType.ServiceUnavailable);
+        }
+    }
+
+    /// <summary>
+    /// Detects a rejected conditional create: 412 when the key already exists, or 409
+    /// <c>ConditionalRequestConflict</c> when a concurrent conditional write to the same key is in flight.
+    /// Other 409s (e.g. bucket creation conflicts) are storage failures, not key conflicts.
+    /// </summary>
+    private static bool IsConditionalCreateConflict(AmazonS3Exception ex) =>
+        ex.StatusCode == System.Net.HttpStatusCode.PreconditionFailed
+        || (ex.StatusCode == System.Net.HttpStatusCode.Conflict && ex.ErrorCode == "ConditionalRequestConflict");
+
+    /// <inheritdoc />
     public async Task<Result<FileDownloadOutput>> DownloadAsync(string key, CancellationToken ct)
     {
         try
