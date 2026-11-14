@@ -136,6 +136,9 @@ builder.AddViteApp("frontend", "../../../src/frontend")
     })
     .WithEnvironment("API_URL", "http://127.0.0.1:" + apiPort)
     .WithEnvironment("TURNSTILE_SITE_KEY", "1x00000000000000000000AA")
+    // Read by the adapter-node production server only (vite dev has no body limit).
+    // Kept in sync with the Dockerfile so uploads behave the same in every runtime.
+    .WithEnvironment("BODY_SIZE_LIMIT", "52M")
     .WaitFor(api);
 
 builder.Build().Run();
