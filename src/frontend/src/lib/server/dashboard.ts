@@ -11,7 +11,16 @@
  */
 
 import { createApiClient } from '$lib/api/client';
-import { fetchDashboardStats, fetchPassRateTrends, fetchSchoolById } from '$lib/api/dashboard';
+import {
+	fetchDashboardStats,
+	fetchPassRateTrends,
+	fetchSchoolById,
+	fetchSchoolSubjects
+} from '$lib/api/dashboard';
+import {
+	previousSubjectYear,
+	type SchoolSubjectYears
+} from '$lib/components/dashboard/school-subject-comparison';
 import { spatialStateResponse } from '$lib/api/school-spatial-contract';
 import type { SpatialState } from '$lib/api/school-spatial-contract';
 import type { DashboardStats, PassRateTrend, SchoolDetail } from '$lib/types/dashboard';
@@ -58,4 +67,26 @@ export async function getSchoolSpatial(
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * A school's subject results for its latest year and the previous year with
+ * data. Subjects are optional on the detail page, so a failed latest-year
+ * read returns null and a failed previous-year read drops only the comparison.
+ */
+export async function getSchoolSubjectYears(
+	fetch: Fetch,
+	origin: string,
+	id: string
+): Promise<SchoolSubjectYears | null> {
+	const client = api(fetch, origin);
+	const latest = await fetchSchoolSubjects(id, undefined, client).catch(() => null);
+	if (!latest) return null;
+	const previousYear =
+		latest.year === null ? null : previousSubjectYear(latest.availableYears, latest.year);
+	const previous =
+		previousYear === null
+			? null
+			: await fetchSchoolSubjects(id, previousYear, client).catch(() => null);
+	return { latest, previous };
 }

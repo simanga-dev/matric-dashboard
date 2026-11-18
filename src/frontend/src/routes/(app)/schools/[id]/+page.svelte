@@ -9,6 +9,9 @@
 	import { passRateColor } from '$lib/components/dashboard/school-hierarchy';
 	import SchoolLocationMap from '$lib/components/dashboard/SchoolLocationMap.svelte';
 	import SmoothTrendChart from '$lib/components/dashboard/SmoothTrendChart.svelte';
+	import DumbbellChart from '$lib/components/dashboard/DumbbellChart.svelte';
+	import { subjectComparisonRows } from '$lib/components/dashboard/school-subject-comparison';
+	import { subjectHref } from '$lib/components/dashboard/subject-url';
 	import { routes } from '$lib/config';
 	import { setDynamicLabel, clearDynamicLabel } from '$lib/state/breadcrumb.svelte';
 	import { cn, toTitleCase } from '$lib/utils';
@@ -31,7 +34,8 @@
 		Info,
 		Award,
 		Mail,
-		ClipboardList
+		ClipboardList,
+		BookOpen
 	} from '@lucide/svelte';
 
 	let { data }: { data: PageData } = $props();
@@ -145,6 +149,16 @@
 						color: 'hsl(var(--muted-foreground))'
 					}
 				]
+			: []
+	);
+	let subjectYears = $derived(data.subjectYears);
+	let latestSubjectYear = $derived(subjectYears?.latest.year ?? null);
+	let previousSubjectYear = $derived(subjectYears?.previous?.year ?? null);
+	let subjectRows = $derived(
+		subjectYears && school
+			? subjectComparisonRows(subjectYears, (code) =>
+					resolve(subjectHref(code, { province: school.province, year: latestSubjectYear }))
+				)
 			: []
 	);
 	let nationalDelta = $derived(
@@ -461,6 +475,50 @@
 						</p>
 					{/if}
 				</div>
+			</section>
+
+			<section class="space-y-4 lg:col-span-2" aria-labelledby="subject-performance-heading">
+				<header class="space-y-1">
+					<h2
+						id="subject-performance-heading"
+						class="flex items-center gap-2 text-base font-semibold"
+					>
+						<BookOpen class="size-4 text-primary" />
+						Subject performance
+					</h2>
+					<p class="text-sm text-muted-foreground">
+						{#if latestSubjectYear !== null && previousSubjectYear !== null}
+							Percentage of learners achieving each subject, {previousSubjectYear} vs {latestSubjectYear}.
+						{:else if latestSubjectYear !== null}
+							Percentage of learners achieving each subject in {latestSubjectYear}.
+						{:else}
+							Percentage of learners achieving each subject.
+						{/if}
+					</p>
+				</header>
+				{#if latestSubjectYear !== null && subjectRows.length > 0}
+					<DumbbellChart
+						rows={subjectRows}
+						label={previousSubjectYear !== null
+							? `Subject pass percentage, ${previousSubjectYear} vs ${latestSubjectYear}`
+							: `Subject pass percentage, ${latestSubjectYear}`}
+						seriesA={previousSubjectYear !== null ? String(previousSubjectYear) : undefined}
+						seriesB={String(latestSubjectYear)}
+						labelHeading="Subject"
+					/>
+					{#if previousSubjectYear === null}
+						<p class="text-xs text-muted-foreground">
+							Only {latestSubjectYear} subject results are available, so year-on-year change is not shown.
+						</p>
+					{/if}
+				{:else}
+					<EmptyState
+						icon={BookOpen}
+						message={subjectYears
+							? 'No subject results are published for this school.'
+							: 'Subject results are unavailable right now.'}
+					/>
+				{/if}
 			</section>
 
 			<section class="space-y-4">
