@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using MatricDasbhoard.Application.Features.PastPapers;
 using MatricDasbhoard.Infrastructure.Features.PastPapers.Options;
+using MatricDasbhoard.Infrastructure.Features.PastPapers.Persistence;
 using MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 
 namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Extensions;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
             services.AddScoped<IPastPaperService, PastPaperService>();
             services.AddScoped<IPastPaperAdminService, PastPaperAdminService>();
             services.AddScoped<IPastPaperThumbnailService, PastPaperThumbnailService>();
+            services.AddScoped<IPastPaperIndexRepository, PastPaperIndexRepository>();
             services.AddOptions<ThumbnailRendererOptions>()
                 .BindConfiguration(ThumbnailRendererOptions.SectionName)
                 .ValidateDataAnnotations()

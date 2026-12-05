@@ -240,6 +240,8 @@ public static class ErrorMessages
         public const string ThumbnailStorageFailed = "The thumbnail could not be read or stored. Please try again later.";
         public const string TextExtractionFailed = "The PDF text could not be extracted.";
         public const string TextExtractionUnavailable = "PDF text extraction is temporarily unavailable. Please try again later.";
+        public const string IndexStorageFailed = "The past paper text index could not be read or updated. Please try again later.";
+        public const string SearchUnavailable = "Past paper search is temporarily unavailable. Please try again later.";
     }
 
     /// <summary>
