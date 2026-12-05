@@ -73,7 +73,7 @@ function intIn(value: string | null, min: number, max: number): number | null {
 /** Reads filters from the query string, dropping anything the API would reject. */
 export function parsePastPaperFilters(params: URLSearchParams): PastPaperFilters {
 	const rawKind = params.get('kind');
-	const mode: PastPaperSearchMode = params.get('mode') === 'content' ? 'content' : 'title';
+	const mode: PastPaperSearchMode = params.get('mode') === 'title' ? 'title' : 'content';
 	return {
 		search: (params.get('search') ?? '').trim().slice(0, SEARCH_MAX_LENGTH[mode]),
 		mode,
@@ -133,7 +133,7 @@ export function pastPapersHref(
 ): '/past-papers' | `/past-papers?${string}` {
 	const params = new URLSearchParams();
 	if (filters.search) params.set('search', filters.search);
-	if (filters.mode === 'content') params.set('mode', 'content');
+	if (filters.mode === 'title') params.set('mode', 'title');
 	if (filters.subject) params.set('subject', filters.subject);
 	if (filters.year !== null) params.set('year', String(filters.year));
 	if (filters.session) params.set('session', filters.session);

@@ -1,1 +1,1 @@
-http://localhost:5177/overview?school=500224331
+http://localhost:5177
