@@ -43,14 +43,14 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
         ], Now, CancellationToken.None);
         Assert.True(saved.IsSuccess, saved.Error);
 
-        var strict = await repository.SearchAsync("zygomorphic symmetry", PastPaperTextQueryMode.AllTerms, 10, CancellationToken.None);
+        var strict = await repository.SearchAsync("zygomorphic symmetry", PastPaperTextQueryMode.AllTerms, null, 10, CancellationToken.None);
 
         Assert.True(strict.IsSuccess, strict.Error);
         Assert.Equal([2, 1], strict.Value.Select(m => m.PageNumber));
         Assert.All(strict.Value, m => Assert.Equal(id, m.PaperId));
         Assert.True(strict.Value[0].Rank >= strict.Value[1].Rank);
 
-        var snippets = await repository.GetSnippetsAsync("zygomorphic symmetry", PastPaperTextQueryMode.AllTerms,
+        var snippets = await repository.GetSnippetsAsync("zygomorphic symmetry", PastPaperTextQueryMode.AllTerms, null,
             strict.Value.Select(m => m.ChunkId).ToList(), CancellationToken.None);
         Assert.True(snippets.IsSuccess, snippets.Error);
         Assert.Contains("<<Zygomorphic>>", snippets.Value[strict.Value[0].ChunkId], StringComparison.Ordinal);
@@ -58,6 +58,31 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
 
         var contents = await repository.GetContentsAsync([strict.Value[1].ChunkId], CancellationToken.None);
         Assert.StartsWith("Zygomorphic flowers", contents.Value[strict.Value[1].ChunkId], StringComparison.Ordinal);
+    }
+
+    [PostgisFact]
+    public async Task Search_PaperIdRestriction_IsAppliedInSqlBeforeTheLimit()
+    {
+        await using var db = fixture.Context();
+        var repository = Repository(db);
+        var (kept, keptKey) = Paper();
+        var (other, otherKey) = Paper();
+        foreach (var (id, key, weight) in new[] { (other, otherKey, 5), (kept, keptKey, 1) })
+        {
+            var text = string.Join(' ', Enumerable.Repeat("brachiopod", weight)) + " fossil record";
+            await repository.SaveIndexedAsync(id, key, Now, 1, [new PastPaperTextChunk(1, 0, text)], Now, CancellationToken.None);
+        }
+
+        var unrestricted = await repository.SearchAsync("brachiopod", PastPaperTextQueryMode.AllTerms, null, 1, CancellationToken.None);
+        var restricted = await repository.SearchAsync("brachiopod", PastPaperTextQueryMode.AnyTerm, [kept], 1, CancellationToken.None);
+        var none = await repository.SearchAsync("brachiopod", PastPaperTextQueryMode.AllTerms, [], 10, CancellationToken.None);
+        var snippets = await repository.GetSnippetsAsync("brachiopod", PastPaperTextQueryMode.AllTerms, [kept],
+            [unrestricted.Value[0].ChunkId, restricted.Value[0].ChunkId], CancellationToken.None);
+
+        Assert.Equal(other, Assert.Single(unrestricted.Value).PaperId);
+        Assert.Equal(kept, Assert.Single(restricted.Value).PaperId);
+        Assert.Empty(none.Value);
+        Assert.Equal([restricted.Value[0].ChunkId], snippets.Value.Keys);
     }
 
     [PostgisFact]
@@ -70,8 +95,8 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
             [new PastPaperTextChunk(1, 0, "The xylophagous beetle bores into hardwood.")], Now, CancellationToken.None);
         const string question = "what do xylophagous insects eat in winter";
 
-        var strict = await repository.SearchAsync(question, PastPaperTextQueryMode.AllTerms, 10, CancellationToken.None);
-        var any = await repository.SearchAsync(question, PastPaperTextQueryMode.AnyTerm, 10, CancellationToken.None);
+        var strict = await repository.SearchAsync(question, PastPaperTextQueryMode.AllTerms, null, 10, CancellationToken.None);
+        var any = await repository.SearchAsync(question, PastPaperTextQueryMode.AnyTerm, null, 10, CancellationToken.None);
 
         Assert.Empty(strict.Value);
         Assert.Equal(id, Assert.Single(any.Value).PaperId);
@@ -85,8 +110,8 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
 
         foreach (var query in new[] { "'); DROP TABLE \"PastPaperChunks\"; --", "a & | ! <-> :* (", "\"unterminated", "&" })
         {
-            var strict = await repository.SearchAsync(query, PastPaperTextQueryMode.AllTerms, 5, CancellationToken.None);
-            var any = await repository.SearchAsync(query, PastPaperTextQueryMode.AnyTerm, 5, CancellationToken.None);
+            var strict = await repository.SearchAsync(query, PastPaperTextQueryMode.AllTerms, null, 5, CancellationToken.None);
+            var any = await repository.SearchAsync(query, PastPaperTextQueryMode.AnyTerm, null, 5, CancellationToken.None);
             Assert.True(strict.IsSuccess, strict.Error);
             Assert.True(any.IsSuccess, any.Error);
         }
@@ -115,8 +140,8 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
             var saved = await repository.SaveIndexedAsync(id, key, Now.AddDays(1), 1,
                 [new PastPaperTextChunk(1, 0, "Fresh numbat content.")], Now.AddDays(1), CancellationToken.None);
             Assert.True(saved.IsSuccess, saved.Error);
-            Assert.Empty((await repository.SearchAsync("quokka", PastPaperTextQueryMode.AllTerms, 10, CancellationToken.None)).Value);
-            Assert.Single((await repository.SearchAsync("numbat", PastPaperTextQueryMode.AllTerms, 10, CancellationToken.None)).Value);
+            Assert.Empty((await repository.SearchAsync("quokka", PastPaperTextQueryMode.AllTerms, null, 10, CancellationToken.None)).Value);
+            Assert.Single((await repository.SearchAsync("numbat", PastPaperTextQueryMode.AllTerms, null, 10, CancellationToken.None)).Value);
 
             var state = await repository.FindStateAsync(id, CancellationToken.None);
             Assert.NotNull(state);
@@ -129,7 +154,7 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
         {
             var repository = Repository(db);
             Assert.True((await repository.SaveFailedAsync(id, key, Now.AddDays(2), Now.AddDays(2), CancellationToken.None)).IsSuccess);
-            Assert.Empty((await repository.SearchAsync("numbat", PastPaperTextQueryMode.AllTerms, 10, CancellationToken.None)).Value);
+            Assert.Empty((await repository.SearchAsync("numbat", PastPaperTextQueryMode.AllTerms, null, 10, CancellationToken.None)).Value);
             Assert.Equal(PastPaperIndexStatus.Failed, (await repository.FindStateAsync(id, CancellationToken.None))?.Status);
 
             var removed = await repository.RemoveAsync([id], CancellationToken.None);

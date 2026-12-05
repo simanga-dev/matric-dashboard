@@ -25,7 +25,7 @@ public class PastPaperSearchServiceTests
         _catalog.GetCatalogAsync(Arg.Any<CancellationToken>()).Returns(new PastPaperCatalog(
             [Entry(Maths), Entry(Physics), Entry(Biology)]));
         _repository.GetSnippetsAsync(Arg.Any<string>(), Arg.Any<PastPaperTextQueryMode>(),
-                Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => Result<IReadOnlyDictionary<Guid, string>>.Success(
                 call.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, id => $"snippet {id}")));
     }
@@ -40,7 +40,7 @@ public class PastPaperSearchServiceTests
         new(Guid.NewGuid(), paper.Id, page, rank);
 
     private void Returns(PastPaperTextQueryMode mode, params PastPaperChunkMatch[] matches) =>
-        _repository.SearchAsync(Arg.Any<string>(), mode, Arg.Any<int>(), Arg.Any<CancellationToken>())
+        _repository.SearchAsync(Arg.Any<string>(), mode, Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result<IReadOnlyList<PastPaperChunkMatch>>.Success(matches));
 
     private static SearchPastPapersInput Input(string query = "kinetic energy", PastPaperFilterInput? filter = null,
@@ -64,7 +64,7 @@ public class PastPaperSearchServiceTests
         Assert.Equal(0.9, physics.Score);
         Assert.Equal($"snippet {best.ChunkId}", physics.Hits[0].Snippet);
         await _repository.DidNotReceive().SearchAsync(Arg.Any<string>(), PastPaperTextQueryMode.AnyTerm,
-            Arg.Any<int>(), Arg.Any<CancellationToken>());
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class PastPaperSearchServiceTests
 
         Assert.Equal(Maths.Id, Assert.Single(result.Value.Items).Paper.Id);
         await _repository.Received(1).GetSnippetsAsync("what is kinetic energy", PastPaperTextQueryMode.AnyTerm,
-            Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            null, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class PastPaperSearchServiceTests
 
         Assert.Empty(result.Value.Items);
         await _repository.DidNotReceive().SearchAsync(Arg.Any<string>(), PastPaperTextQueryMode.AnyTerm,
-            Arg.Any<int>(), Arg.Any<CancellationToken>());
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -103,6 +103,44 @@ public class PastPaperSearchServiceTests
 
         Assert.Equal([Maths.Id, Biology.Id], result.Value.Items.Select(i => i.Paper.Id));
         Assert.Equal(2, result.Value.TotalCount);
+        await _repository.Received(1).SearchAsync(Arg.Any<string>(), PastPaperTextQueryMode.AllTerms,
+            Arg.Is<IReadOnlyCollection<string>?>(ids => ids != null && ids.Order().SequenceEqual(new[] { Maths.Id, Biology.Id }.Order())),
+            Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Search_WithoutFilters_DoesNotRestrictPapers()
+    {
+        Returns(PastPaperTextQueryMode.AllTerms, Match(Maths, 1, 0.8));
+
+        await _sut.SearchAsync(Input(), CancellationToken.None);
+
+        await _repository.Received(1).SearchAsync(Arg.Any<string>(), PastPaperTextQueryMode.AllTerms, null,
+            Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Search_FilterMatchingNoCatalogPaper_ReturnsEmptyWithoutQuerying()
+    {
+        var result = await _sut.SearchAsync(Input(filter: new PastPaperFilterInput(Year: 2001)), CancellationToken.None);
+        var sources = await _sut.RetrieveSourcesAsync("energy", new PastPaperFilterInput(Year: 2001), 8, CancellationToken.None);
+
+        Assert.Empty(result.Value.Items);
+        Assert.Equal(0, result.Value.TotalCount);
+        Assert.Empty(sources.Value);
+        await _repository.DidNotReceive().SearchAsync(Arg.Any<string>(), Arg.Any<PastPaperTextQueryMode>(),
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Search_StrictMatchesOnlyOutsideCatalog_StillFallsBack()
+    {
+        Returns(PastPaperTextQueryMode.AllTerms, Match(Paper("f", "Removed", 2024), 1, 0.9));
+        Returns(PastPaperTextQueryMode.AnyTerm, Match(Maths, 2, 0.3));
+
+        var result = await _sut.SearchAsync(Input("kinetic energy"), CancellationToken.None);
+
+        Assert.Equal(Maths.Id, Assert.Single(result.Value.Items).Paper.Id);
     }
 
     [Fact]
@@ -115,7 +153,7 @@ public class PastPaperSearchServiceTests
         Assert.Equal(3, result.Value.TotalCount);
         Assert.Equal(Biology.Id, Assert.Single(result.Value.Items).Paper.Id);
         await _repository.Received(1).GetSnippetsAsync(Arg.Any<string>(), Arg.Any<PastPaperTextQueryMode>(),
-            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), Arg.Any<CancellationToken>());
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -142,7 +180,8 @@ public class PastPaperSearchServiceTests
     [Fact]
     public async Task Search_IndexUnavailable_ReturnsServiceUnavailable()
     {
-        _repository.SearchAsync(Arg.Any<string>(), Arg.Any<PastPaperTextQueryMode>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+        _repository.SearchAsync(Arg.Any<string>(), Arg.Any<PastPaperTextQueryMode>(), Arg.Any<IReadOnlyCollection<string>?>(),
+                Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result<IReadOnlyList<PastPaperChunkMatch>>.Failure(
                 ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable));
 

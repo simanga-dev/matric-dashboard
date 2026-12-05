@@ -11,11 +11,11 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// <summary>
 /// Searches indexed past paper text and joins the matches with the cached catalog.
 /// <para>
-/// Papers are not in the database, so filtering by catalog metadata happens in memory: the repository returns
-/// the <see cref="CandidateLimit"/> best-ranked chunks (without text), matches for papers that left the catalog
-/// or fail the filters are dropped, the rest are grouped by paper in rank order, and snippets are computed only
-/// for the hits on the requested page. Very broad queries therefore count papers among the best candidates
-/// rather than across every matching chunk.
+/// Papers are not in the database, so catalog filters are resolved in memory to the set of allowed paper ids,
+/// which the repository applies in SQL before its <see cref="CandidateLimit"/> cap (an empty set returns no
+/// results without querying). Matches for papers that have since left the catalog are dropped in memory, the
+/// rest are grouped by paper in rank order, and snippets are computed only for the hits on the requested page.
+/// Very broad queries count papers among the best candidates rather than across every matching chunk.
 /// </para>
 /// </summary>
 internal sealed class PastPaperSearchService(
@@ -41,7 +41,14 @@ internal sealed class PastPaperSearchService(
         }
 
         var query = input.Query.Trim();
-        var found = await FindAsync(query, cancellationToken);
+        var paperIds = AllowedPaperIds(catalog, input.Filter);
+        if (paperIds is { Count: 0 })
+        {
+            return Result<PastPaperSearchOutput>.Success(
+                new PastPaperSearchOutput([], 0, input.PageNumber, input.PageSize));
+        }
+
+        var found = await FindAsync(query, paperIds, catalog, cancellationToken);
         if (!found.IsSuccess)
         {
             return Result<PastPaperSearchOutput>.Failure(
@@ -56,7 +63,7 @@ internal sealed class PastPaperSearchService(
         var page = offset >= groups.Count ? [] : groups.Skip((int)offset).Take(input.PageSize).ToList();
 
         var chunkIds = page.SelectMany(g => g.Hits).Select(h => h.ChunkId).ToList();
-        var snippets = await repository.GetSnippetsAsync(query, mode, chunkIds, cancellationToken);
+        var snippets = await repository.GetSnippetsAsync(query, mode, paperIds, chunkIds, cancellationToken);
         if (!snippets.IsSuccess)
         {
             return Result<PastPaperSearchOutput>.Failure(
@@ -86,7 +93,13 @@ internal sealed class PastPaperSearchService(
                 ErrorMessages.PastPapers.CatalogUnavailable, ErrorType.ServiceUnavailable);
         }
 
-        var found = await FindAsync(query.Trim(), cancellationToken);
+        var paperIds = AllowedPaperIds(catalog, filter);
+        if (paperIds is { Count: 0 })
+        {
+            return Result<IReadOnlyList<PastPaperSourceChunk>>.Success([]);
+        }
+
+        var found = await FindAsync(query.Trim(), paperIds, catalog, cancellationToken);
         if (!found.IsSuccess)
         {
             return Result<IReadOnlyList<PastPaperSourceChunk>>.Failure(
@@ -118,26 +131,39 @@ internal sealed class PastPaperSearchService(
     }
 
     /// <summary>
-    /// Runs the query with all terms required and, when that finds nothing, with any term.
+    /// Returns the ids of the catalog papers that pass <paramref name="filter"/>, or <c>null</c> when no filter
+    /// is set (every paper allowed).
+    /// </summary>
+    private static List<string>? AllowedPaperIds(PastPaperCatalog catalog, PastPaperFilterInput filter) =>
+        filter.IsEmpty
+            ? null
+            : catalog.Entries.Where(e => filter.Matches(e.Paper)).Select(e => e.Paper.Id).ToList();
+
+    /// <summary>
+    /// Runs the query with all terms required and, when that finds nothing usable (no match in an allowed,
+    /// still-catalogued paper), with any term.
     /// </summary>
     private async Task<Result<(IReadOnlyList<PastPaperChunkMatch> Matches, PastPaperTextQueryMode Mode)>> FindAsync(
-        string query, CancellationToken cancellationToken)
+        string query, IReadOnlyCollection<string>? paperIds, PastPaperCatalog catalog, CancellationToken cancellationToken)
     {
-        var strict = await repository.SearchAsync(query, PastPaperTextQueryMode.AllTerms, CandidateLimit, cancellationToken);
+        var strict = await repository.SearchAsync(
+            query, PastPaperTextQueryMode.AllTerms, paperIds, CandidateLimit, cancellationToken);
         if (!strict.IsSuccess)
         {
             return Result<(IReadOnlyList<PastPaperChunkMatch>, PastPaperTextQueryMode)>.Failure(
                 strict.Error ?? ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
         }
 
-        if (!PastPaperSearchQuery.ShouldFallback(strict.Value.Count, query))
+        var usable = strict.Value.Count(m => catalog.Find(m.PaperId) is not null);
+        if (!PastPaperSearchQuery.ShouldFallback(usable, query))
         {
             return Result<(IReadOnlyList<PastPaperChunkMatch>, PastPaperTextQueryMode)>.Success(
                 (strict.Value, PastPaperTextQueryMode.AllTerms));
         }
 
         logger.LogDebug("Past paper search found no chunk with every term; retrying with any term");
-        var any = await repository.SearchAsync(query, PastPaperTextQueryMode.AnyTerm, CandidateLimit, cancellationToken);
+        var any = await repository.SearchAsync(
+            query, PastPaperTextQueryMode.AnyTerm, paperIds, CandidateLimit, cancellationToken);
         return any.IsSuccess
             ? Result<(IReadOnlyList<PastPaperChunkMatch>, PastPaperTextQueryMode)>.Success(
                 (any.Value, PastPaperTextQueryMode.AnyTerm))

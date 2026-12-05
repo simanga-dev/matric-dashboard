@@ -42,6 +42,15 @@ public class PastPaperFilterInputTests
     }
 
     [Fact]
+    public void IsEmpty_OnlyWhenNoFilterIsSet()
+    {
+        Assert.True(new PastPaperFilterInput().IsEmpty);
+        Assert.True(new PastPaperFilterInput(Subject: "  ").IsEmpty);
+        Assert.False(new PastPaperFilterInput(Kind: PastPaperKind.Memo).IsEmpty);
+        Assert.False(new PastPaperFilterInput(Subject: "Mathematics").IsEmpty);
+    }
+
+    [Fact]
     public void Matches_AllFieldsMatching_ReturnsTrue()
     {
         var filter = new PastPaperFilterInput(" mathematics ", 2024, PastPaperSession.November, 12,

@@ -81,10 +81,14 @@ it runs again with every term OR-ed, so natural-language questions still
 find text. Matches are ranked with `ts_rank_cd`. The query text is always a
 bound parameter.
 
-Papers are not in the database, so the 500 best-ranked chunks are joined
-with the cached catalog in memory: chunks of papers no longer in the
-catalog or failing the filters are dropped, the rest are grouped by paper
-(best paper first) with up to three distinct pages per paper. Snippets come
+Papers are not in the database, so catalog filters are resolved against
+the cached catalog to a set of allowed paper ids, which is passed to SQL as
+a `text[]` parameter (`"PaperId" = ANY(@paperIds)`) before the 500-chunk
+limit. A filter that matches no paper returns an empty page without
+querying. Chunks of papers that have since left the catalog are dropped in
+memory, and the fallback decision counts only the remaining matches. The
+results are grouped by paper (best paper first) with up to three distinct
+pages per paper. Snippets come
 from `ts_headline` and are computed only for the returned page. Matched
 words are wrapped in `<<` and `>>`; chunk text never contains those
 markers. Snippets are plain text and must be rendered as text, never HTML.
@@ -103,8 +107,8 @@ markers. Snippets are plain text and must be rendered as text, never HTML.
 }
 ```
 
-`totalCount` counts papers among the best 500 chunk matches, so very broad
-queries are approximate. A paper appears only after it has been indexed.
+`totalCount` counts papers among the best 500 chunk matches (after the
+filters), so very broad queries are approximate. A paper appears only after it has been indexed.
 
 ## Ask endpoint (question answering)
 

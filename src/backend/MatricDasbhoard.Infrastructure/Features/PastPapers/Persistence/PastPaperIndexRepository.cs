@@ -41,6 +41,7 @@ internal sealed class PastPaperIndexRepository(
         FROM public."PastPaperChunks" c
         CROSS JOIN (SELECT websearch_to_tsquery('english', @query) AS query) q
         WHERE NOT c."IsDeleted" AND c."SearchVector" @@ q.query
+          AND (@paperIds::text[] IS NULL OR c."PaperId"::text = ANY(@paperIds::text[]))
         ORDER BY "Rank" DESC, c."PaperId", c."ChunkIndex"
         LIMIT @limit
         """;
@@ -50,6 +51,7 @@ internal sealed class PastPaperIndexRepository(
         FROM public."PastPaperChunks" c
         CROSS JOIN (SELECT replace(plainto_tsquery('english', @query)::text, '&', '|')::tsquery AS query) q
         WHERE NOT c."IsDeleted" AND c."SearchVector" @@ q.query
+          AND (@paperIds::text[] IS NULL OR c."PaperId"::text = ANY(@paperIds::text[]))
         ORDER BY "Rank" DESC, c."PaperId", c."ChunkIndex"
         LIMIT @limit
         """;
@@ -59,6 +61,7 @@ internal sealed class PastPaperIndexRepository(
         FROM public."PastPaperChunks" c
         CROSS JOIN (SELECT websearch_to_tsquery('english', @query) AS query) q
         WHERE c."Id" = ANY(@ids)
+          AND (@paperIds::text[] IS NULL OR c."PaperId"::text = ANY(@paperIds::text[]))
         """;
 
     private const string AnyTermSnippetSql = """
@@ -66,6 +69,7 @@ internal sealed class PastPaperIndexRepository(
         FROM public."PastPaperChunks" c
         CROSS JOIN (SELECT replace(plainto_tsquery('english', @query)::text, '&', '|')::tsquery AS query) q
         WHERE c."Id" = ANY(@ids)
+          AND (@paperIds::text[] IS NULL OR c."PaperId"::text = ANY(@paperIds::text[]))
         """;
 
     /// <inheritdoc />
@@ -133,7 +137,8 @@ internal sealed class PastPaperIndexRepository(
 
     /// <inheritdoc />
     public async Task<Result<IReadOnlyList<PastPaperChunkMatch>>> SearchAsync(
-        string query, PastPaperTextQueryMode mode, int limit, CancellationToken cancellationToken)
+        string query, PastPaperTextQueryMode mode, IReadOnlyCollection<string>? paperIds, int limit,
+        CancellationToken cancellationToken)
     {
         var sql = mode == PastPaperTextQueryMode.AnyTerm ? AnyTermSearchSql : AllTermsSearchSql;
         try
@@ -141,6 +146,7 @@ internal sealed class PastPaperIndexRepository(
             var rows = await DbContext.Database
                 .SqlQueryRaw<ChunkMatchRow>(sql,
                     new NpgsqlParameter("query", query),
+                    PaperIdsParameter(paperIds),
                     new NpgsqlParameter("limit", limit))
                 .ToListAsync(cancellationToken);
 
@@ -157,8 +163,8 @@ internal sealed class PastPaperIndexRepository(
 
     /// <inheritdoc />
     public async Task<Result<IReadOnlyDictionary<Guid, string>>> GetSnippetsAsync(
-        string query, PastPaperTextQueryMode mode, IReadOnlyCollection<Guid> chunkIds,
-        CancellationToken cancellationToken)
+        string query, PastPaperTextQueryMode mode, IReadOnlyCollection<string>? paperIds,
+        IReadOnlyCollection<Guid> chunkIds, CancellationToken cancellationToken)
     {
         if (chunkIds.Count == 0)
         {
@@ -172,6 +178,7 @@ internal sealed class PastPaperIndexRepository(
                 .SqlQueryRaw<SnippetRow>(sql,
                     new NpgsqlParameter("query", query),
                     new NpgsqlParameter("options", HeadlineOptions),
+                    PaperIdsParameter(paperIds),
                     new NpgsqlParameter("ids", chunkIds.ToArray()))
                 .ToListAsync(cancellationToken);
 
@@ -205,6 +212,16 @@ internal sealed class PastPaperIndexRepository(
                 ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
         }
     }
+
+    /// <summary>
+    /// Builds the optional <c>@paperIds</c> text array parameter; <c>null</c> (no restriction) is sent as a
+    /// typed SQL NULL.
+    /// </summary>
+    private static NpgsqlParameter PaperIdsParameter(IReadOnlyCollection<string>? paperIds) =>
+        new("paperIds", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text)
+        {
+            Value = paperIds is null ? DBNull.Value : paperIds.ToArray()
+        };
 
     /// <summary>
     /// Loads the paper's state for update, or adds a new one.

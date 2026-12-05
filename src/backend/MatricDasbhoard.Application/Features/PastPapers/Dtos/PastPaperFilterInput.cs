@@ -22,6 +22,13 @@ public sealed record PastPaperFilterInput(
     PastPaperKind? Kind = null)
 {
     /// <summary>
+    /// Gets whether no filter is set, so every paper matches.
+    /// </summary>
+    public bool IsEmpty =>
+        string.IsNullOrWhiteSpace(Subject) && Year is null && Session is null && Grade is null && Language is null
+        && PaperNumber is null && Kind is null;
+
+    /// <summary>
     /// Returns whether <paramref name="paper"/> satisfies every filter that is set.
     /// </summary>
     /// <param name="paper">The paper to test.</param>

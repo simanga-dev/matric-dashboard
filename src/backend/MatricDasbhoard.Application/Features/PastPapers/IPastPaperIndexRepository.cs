@@ -82,11 +82,16 @@ public interface IPastPaperIndexRepository : IBaseEntityRepository<PastPaperInde
     /// </summary>
     /// <param name="query">The user's free-text query.</param>
     /// <param name="mode">How the query is interpreted.</param>
+    /// <param name="paperIds">
+    /// When not <c>null</c>, only chunks of these papers are considered (applied before the limit, so catalog
+    /// filters never starve the result); <c>null</c> means every paper.
+    /// </param>
     /// <param name="limit">The maximum number of matches.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The matches, or a <c>ServiceUnavailable</c> failure when the database cannot be queried.</returns>
     Task<Result<IReadOnlyList<PastPaperChunkMatch>>> SearchAsync(
-        string query, PastPaperTextQueryMode mode, int limit, CancellationToken cancellationToken);
+        string query, PastPaperTextQueryMode mode, IReadOnlyCollection<string>? paperIds, int limit,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Returns a highlighted snippet per chunk. Matched words are wrapped in
@@ -95,12 +100,13 @@ public interface IPastPaperIndexRepository : IBaseEntityRepository<PastPaperInde
     /// </summary>
     /// <param name="query">The query the chunks were found with.</param>
     /// <param name="mode">The mode the chunks were found with.</param>
+    /// <param name="paperIds">The same paper restriction the chunks were found with, or <c>null</c>.</param>
     /// <param name="chunkIds">The chunks to summarise.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>Snippets keyed by chunk identifier, or a <c>ServiceUnavailable</c> failure.</returns>
     Task<Result<IReadOnlyDictionary<Guid, string>>> GetSnippetsAsync(
-        string query, PastPaperTextQueryMode mode, IReadOnlyCollection<Guid> chunkIds,
-        CancellationToken cancellationToken);
+        string query, PastPaperTextQueryMode mode, IReadOnlyCollection<string>? paperIds,
+        IReadOnlyCollection<Guid> chunkIds, CancellationToken cancellationToken);
 
     /// <summary>
     /// Returns the full text of the given chunks.
