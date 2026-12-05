@@ -32,6 +32,20 @@ public class PastPaperTextChunkerTests
         Assert.DoesNotContain(PastPaperTextChunker.HighlightEnd, normalized, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("<<<<<")]
+    [InlineData(">>>>>")]
+    [InlineData("a <<< b >>> c")]
+    [InlineData("<<<<>>>><<>>")]
+    [InlineData("x < < y")]
+    public void Normalize_OddAndLongAngleRuns_NeverLeaveHighlightMarkers(string raw)
+    {
+        var normalized = PastPaperTextChunker.Normalize(raw);
+
+        Assert.DoesNotContain(PastPaperTextChunker.HighlightStart, normalized, StringComparison.Ordinal);
+        Assert.DoesNotContain(PastPaperTextChunker.HighlightEnd, normalized, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Normalize_Empty_ReturnsEmpty()
     {

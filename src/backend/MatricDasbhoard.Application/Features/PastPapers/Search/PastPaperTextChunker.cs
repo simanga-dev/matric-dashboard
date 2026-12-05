@@ -65,8 +65,9 @@ public static partial class PastPaperTextChunker
         }
 
         var cleaned = FillerRunRegex().Replace(text, " ");
-        cleaned = cleaned.Replace(HighlightStart, "<", StringComparison.Ordinal)
-            .Replace(HighlightEnd, ">", StringComparison.Ordinal);
+        // Collapse whole runs, not pairs: replacing "<<" once would turn "<<<<<" into "<<<".
+        cleaned = AngleOpenRunRegex().Replace(cleaned, "<");
+        cleaned = AngleCloseRunRegex().Replace(cleaned, ">");
 
         var builder = new StringBuilder(cleaned.Length);
         var pendingSpace = false;
@@ -191,4 +192,10 @@ public static partial class PastPaperTextChunker
 
     [GeneratedRegex(@"[._\-=]{4,}", RegexOptions.CultureInvariant)]
     private static partial Regex FillerRunRegex();
+
+    [GeneratedRegex("<{2,}", RegexOptions.CultureInvariant)]
+    private static partial Regex AngleOpenRunRegex();
+
+    [GeneratedRegex(">{2,}", RegexOptions.CultureInvariant)]
+    private static partial Regex AngleCloseRunRegex();
 }
