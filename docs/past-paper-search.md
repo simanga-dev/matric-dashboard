@@ -76,7 +76,8 @@ Both need `JobScheduling:Enabled=true`.
 | `subject`, `year`, `session`, `grade`, `language`, `paperNumber`, `kind` | Optional, same meaning and rules as the list endpoint. |
 | `pageNumber`, `pageSize` | Papers per page, default 10, maximum 50. |
 
-The query runs with `websearch_to_tsquery('english', q)` first. When that
+The query is cut to its first 12 terms, then runs with
+`websearch_to_tsquery('english', q)` first. When that
 matches nothing and the query has two or more terms (and no quoted phrase),
 it runs again with every term OR-ed, so natural-language questions still
 find text. Matches are ranked with `ts_rank_cd`. The query text is always a
@@ -140,8 +141,9 @@ Flow:
    If the caller has not confirmed their email address, return 403
    ProblemDetails (unconfirmed accounts can sign in, so this stops
    throwaway sign-ups from spending money).
-2. Retrieve up to 8 chunks with the search service (same fallback and
-   filters, at most one chunk per page and three per paper).
+2. Retrieve up to 8 chunks with the search service (same 12-term cap,
+   fallback, and filters, at most one chunk per page and three per paper).
+   The full question still goes to the model.
 3. With no matching text, return a fixed answer and no citations without
    calling the model.
 4. Build the prompt: numbered sources `[n] Subject Paper X Year Session,

@@ -208,6 +208,26 @@ public class PastPaperSearchServiceTests
     }
 
     [Fact]
+    public async Task SearchAndRetrieve_SendAtMostTwelveTermsToTheDatabase()
+    {
+        Returns(PastPaperTextQueryMode.AllTerms, Match(Maths, 1, 0.8));
+        var longText = string.Join(' ', Enumerable.Range(1, 40).Select(i => $"term{i}"));
+        var expected = string.Join(' ', Enumerable.Range(1, 12).Select(i => $"term{i}"));
+        _repository.GetContentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyDictionary<Guid, string>>.Success(new Dictionary<Guid, string>()));
+
+        await _sut.SearchAsync(Input(longText), CancellationToken.None);
+        await _sut.RetrieveSourcesAsync(longText, new PastPaperFilterInput(), 8, CancellationToken.None);
+
+        await _repository.Received(2).SearchAsync(expected, PastPaperTextQueryMode.AllTerms,
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).GetSnippetsAsync(expected, Arg.Any<PastPaperTextQueryMode>(),
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        await _repository.DidNotReceive().SearchAsync(longText, Arg.Any<PastPaperTextQueryMode>(),
+            Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Retrieve_NoMatches_ReturnsEmptyWithoutReadingContent()
     {
         Returns(PastPaperTextQueryMode.AllTerms);

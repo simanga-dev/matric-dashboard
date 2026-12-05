@@ -16,6 +16,8 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// results without querying). Matches for papers that have since left the catalog are dropped in memory, the
 /// rest are grouped by paper in rank order, and snippets are computed only for the hits on the requested page.
 /// Very broad queries count papers among the best candidates rather than across every matching chunk.
+/// Queries and questions are cut to <see cref="PastPaperSearchQuery.MaxTerms"/> terms before they reach the
+/// database.
 /// </para>
 /// </summary>
 internal sealed class PastPaperSearchService(
@@ -40,7 +42,7 @@ internal sealed class PastPaperSearchService(
                 ErrorMessages.PastPapers.CatalogUnavailable, ErrorType.ServiceUnavailable);
         }
 
-        var query = input.Query.Trim();
+        var query = PastPaperSearchQuery.LimitTerms(input.Query);
         var paperIds = AllowedPaperIds(catalog, input.Filter);
         if (paperIds is { Count: 0 })
         {
@@ -99,7 +101,7 @@ internal sealed class PastPaperSearchService(
             return Result<IReadOnlyList<PastPaperSourceChunk>>.Success([]);
         }
 
-        var found = await FindAsync(query.Trim(), paperIds, catalog, cancellationToken);
+        var found = await FindAsync(PastPaperSearchQuery.LimitTerms(query), paperIds, catalog, cancellationToken);
         if (!found.IsSuccess)
         {
             return Result<IReadOnlyList<PastPaperSourceChunk>>.Failure(

@@ -12,6 +12,37 @@ public static class PastPaperSearchQuery
     public const int MaxLength = 200;
 
     /// <summary>
+    /// The most terms sent to the database per query. Longer queries (and questions) are cut, which bounds the
+    /// cost of the full-text query and of the "any term" fallback.
+    /// </summary>
+    public const int MaxTerms = 12;
+
+    /// <summary>
+    /// Cuts <paramref name="query"/> just before its <c>(MaxTerms + 1)</c>-th term (see <see cref="CountTerms"/>)
+    /// and trims it. Shorter queries are only trimmed.
+    /// </summary>
+    /// <param name="query">The user's query or question.</param>
+    /// <param name="maxTerms">The most terms to keep.</param>
+    /// <returns>The query with at most <paramref name="maxTerms"/> terms.</returns>
+    public static string LimitTerms(string query, int maxTerms = MaxTerms)
+    {
+        var count = 0;
+        var inTerm = false;
+        for (var i = 0; i < query.Length; i++)
+        {
+            var isTermChar = char.IsLetterOrDigit(query[i]);
+            if (isTermChar && !inTerm && ++count > maxTerms)
+            {
+                return query[..i].Trim();
+            }
+
+            inTerm = isTermChar;
+        }
+
+        return query.Trim();
+    }
+
+    /// <summary>
     /// Returns whether to retry a query in "any term" mode after the strict "all terms" run found nothing.
     /// Natural-language questions rarely have every word in one chunk, so they fall back; a single-term query
     /// (where both modes are the same) and a query with an explicit quoted phrase (the user asked for exact

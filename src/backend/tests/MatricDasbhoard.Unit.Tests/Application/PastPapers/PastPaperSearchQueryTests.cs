@@ -19,6 +19,27 @@ public class PastPaperSearchQueryTests
     }
 
     [Theory]
+    [InlineData("  kinetic energy  ", "kinetic energy")]
+    [InlineData("a b c d e f g h i j k l", "a b c d e f g h i j k l")]
+    [InlineData("a b c d e f g h i j k l m n o", "a b c d e f g h i j k l")]
+    [InlineData("\"a b\" c-d e f g h i j k l -m", "\"a b\" c-d e f g h i j k l -")]
+    public void LimitTerms_KeepsAtMostTwelveTerms(string query, string expected)
+    {
+        var limited = PastPaperSearchQuery.LimitTerms(query);
+
+        Assert.Equal(expected, limited);
+        Assert.True(PastPaperSearchQuery.CountTerms(limited) <= PastPaperSearchQuery.MaxTerms);
+    }
+
+    [Fact]
+    public void LimitTerms_LongQuestion_IsCut()
+    {
+        var question = string.Join(' ', Enumerable.Range(1, 100).Select(i => $"word{i}"));
+
+        Assert.Equal(PastPaperSearchQuery.MaxTerms, PastPaperSearchQuery.CountTerms(PastPaperSearchQuery.LimitTerms(question)));
+    }
+
+    [Theory]
     [InlineData("", 0)]
     [InlineData("a", 1)]
     [InlineData("F = ma, Newton's 2nd law", 6)]
