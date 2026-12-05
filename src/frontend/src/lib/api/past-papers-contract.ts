@@ -1,4 +1,12 @@
-import type { PastPaperFacets, PastPaperList, PastPaperQuery } from '$lib/types/past-papers';
+import type {
+	AskPastPapersInput,
+	PastPaperAnswer,
+	PastPaperFacets,
+	PastPaperList,
+	PastPaperQuery,
+	PastPaperSearchList,
+	PastPaperSearchQuery
+} from '$lib/types/past-papers';
 import type { components } from './v1';
 
 type GetResponse<T> = {
@@ -16,5 +24,17 @@ export interface PastPaperPaths {
 	};
 	'/api/v1/past-papers/facets': {
 		get: { responses: GetResponse<PastPaperFacets> };
+	};
+	'/api/v1/past-papers/search': {
+		get: {
+			parameters: { query: PastPaperSearchQuery };
+			responses: GetResponse<PastPaperSearchList>;
+		};
+	};
+	'/api/v1/past-papers/ask': {
+		post: {
+			requestBody: { content: { 'application/json': AskPastPapersInput } };
+			responses: GetResponse<PastPaperAnswer>;
+		};
 	};
 }

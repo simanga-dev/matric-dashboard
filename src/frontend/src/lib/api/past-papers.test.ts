@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { uploadPastPaper, type UploadPastPaperFields } from './past-papers';
+import {
+	askPastPapers,
+	searchPastPaperContent,
+	uploadPastPaper,
+	type UploadPastPaperFields
+} from './past-papers';
+import { createApiClient } from './client';
 import type { PastPaper } from '$lib/types/past-papers';
 
 const paper: PastPaper = {
@@ -141,5 +147,94 @@ describe('uploadPastPaper', () => {
 
 		expect(fetchFn).toHaveBeenCalledTimes(2);
 		expect(result).toMatchObject({ ok: false, response: { status: 401 } });
+	});
+});
+
+function jsonResponse(status: number, body: unknown): Response {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: { 'Content-Type': status < 400 ? 'application/json' : 'application/problem+json' }
+	});
+}
+
+function requestOf(fetchFn: ReturnType<typeof vi.fn<typeof fetch>>): Request {
+	const input = fetchFn.mock.calls[0]?.[0];
+	expect(input).toBeInstanceOf(Request);
+	return input as Request;
+}
+
+describe('searchPastPaperContent', () => {
+	it('sends the query and filters as search parameters', async () => {
+		const list = {
+			items: [{ paper, hits: [{ pageNumber: 3, snippet: 'a <<force>>' }], score: 1 }],
+			totalCount: 1,
+			pageNumber: 1,
+			pageSize: 20,
+			totalPages: 1,
+			hasPreviousPage: false,
+			hasNextPage: false
+		};
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, list));
+		const client = createApiClient(fetchFn, 'http://localhost');
+
+		const result = await searchPastPaperContent({ q: 'force', year: 2024 }, client);
+
+		const url = new URL(requestOf(fetchFn).url);
+		expect(url.pathname).toBe('/api/v1/past-papers/search');
+		expect(url.searchParams.get('q')).toBe('force');
+		expect(url.searchParams.get('year')).toBe('2024');
+		expect(result).toEqual(list);
+	});
+
+	it('throws when the search fails', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(503, { status: 503 }));
+		const client = createApiClient(fetchFn, 'http://localhost');
+		await expect(searchPastPaperContent({ q: 'force' }, client)).rejects.toThrow();
+	});
+});
+
+describe('askPastPapers', () => {
+	it('posts the question and returns the answer', async () => {
+		const answer = { answer: 'Use F = ma [1].', citations: [{ index: 1, paper, pageNumber: 4 }] };
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, answer));
+		const client = createApiClient(fetchFn, 'http://localhost');
+
+		const result = await askPastPapers(
+			{ question: 'What is force?', subject: 'Physical Sciences' },
+			client
+		);
+
+		const request = requestOf(fetchFn);
+		expect(request.method).toBe('POST');
+		expect(new URL(request.url).pathname).toBe('/api/v1/past-papers/ask');
+		expect(await request.json()).toEqual({
+			question: 'What is force?',
+			subject: 'Physical Sciences'
+		});
+		expect(result).toEqual({ ok: true, answer });
+	});
+
+	it.each([
+		[400, 'invalid'],
+		[401, 'unauthorized'],
+		[429, 'rateLimited'],
+		[503, 'unavailable'],
+		[500, 'failed']
+	] as const)('maps status %i to %s', async (status, reason) => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(status, { status }));
+		const client = createApiClient(fetchFn, 'http://localhost');
+		expect(await askPastPapers({ question: 'What is force?' }, client)).toEqual({
+			ok: false,
+			reason
+		});
+	});
+
+	it('reports a network failure', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+		const client = createApiClient(fetchFn, 'http://localhost');
+		expect(await askPastPapers({ question: 'What is force?' }, client)).toEqual({
+			ok: false,
+			reason: 'failed'
+		});
 	});
 });

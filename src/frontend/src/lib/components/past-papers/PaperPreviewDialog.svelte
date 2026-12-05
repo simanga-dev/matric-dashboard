@@ -14,10 +14,12 @@
 		paper: PastPaper | null;
 		/** Show the memo first instead of the question paper. */
 		startWithMemo?: boolean;
+		/** 1-based page to open the question paper at, e.g. a search hit. */
+		page?: number | null;
 		onClose: () => void;
 	}
 
-	let { paper, startWithMemo = false, onClose }: Props = $props();
+	let { paper, startWithMemo = false, page = null, onClose }: Props = $props();
 
 	type Tab = 'paper' | 'memo';
 	type LoadState =
@@ -65,6 +67,15 @@
 			: ''
 	);
 	const loading = $derived(doc.status === 'loading');
+	// The browser PDF viewer opens at a page given as a #page fragment. The page
+	// only applies to the document it came from, not to the linked memo.
+	const frameSrc = $derived(
+		doc.status === 'ready'
+			? page && tab === 'paper' && !startWithMemo
+				? `${doc.url}#page=${page}`
+				: doc.url
+			: null
+	);
 
 	// The API forbids framing its responses, so the PDF is fetched and shown
 	// from a local blob URL. Blob URLs are revoked when a different paper opens.
@@ -226,7 +237,7 @@
 					</Button>
 				</div>
 			{:else}
-				<iframe src={doc.url} title={`${title} (${tab})`} class="h-full w-full border-0"></iframe>
+				<iframe src={frameSrc} title={`${title} (${tab})`} class="h-full w-full border-0"></iframe>
 			{/if}
 		</div>
 	</Dialog.Content>

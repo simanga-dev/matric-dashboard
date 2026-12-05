@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	hasActiveFilters,
+	isContentSearch,
 	parsePastPaperFilters,
 	pastPapersHref,
-	toPastPaperQuery
+	toPastPaperQuery,
+	toPastPaperSearchQuery
 } from './papers-url';
 
 const parse = (query: string) => parsePastPaperFilters(new URLSearchParams(query));
@@ -24,6 +26,7 @@ describe('past paper URL state', () => {
 		);
 		expect(filters).toEqual({
 			search: 'algebra',
+			mode: 'title',
 			subject: 'Mathematics',
 			year: 2024,
 			session: 'MayJune',
@@ -74,6 +77,44 @@ describe('past paper URL state', () => {
 			sort: 'newest',
 			pageNumber: 2,
 			pageSize: 48
+		});
+	});
+
+	it('reads content mode and keeps it in the href', () => {
+		const filters = parse('search=photosynthesis&mode=content');
+		expect(filters.mode).toBe('content');
+		expect(isContentSearch(filters)).toBe(true);
+		expect(pastPapersHref(filters)).toBe('/past-papers?search=photosynthesis&mode=content');
+	});
+
+	it('falls back to title mode for unknown modes', () => {
+		expect(parse('mode=semantic').mode).toBe('title');
+	});
+
+	it('allows longer search text in content mode', () => {
+		const long = 'a'.repeat(250);
+		expect(parse(`search=${long}`).search).toHaveLength(100);
+		expect(parse(`search=${long}&mode=content`).search).toHaveLength(200);
+	});
+
+	it('requires a two-character query before searching content', () => {
+		expect(isContentSearch(parse('search=a&mode=content'))).toBe(false);
+		expect(isContentSearch(parse('search=ab&mode=content'))).toBe(true);
+		expect(isContentSearch(parse('search=ab'))).toBe(false);
+	});
+
+	it('maps filters to the content search query', () => {
+		expect(toPastPaperSearchQuery(parse('search=newton&mode=content&year=2024&page=3'))).toEqual({
+			q: 'newton',
+			subject: undefined,
+			year: 2024,
+			session: undefined,
+			grade: undefined,
+			language: undefined,
+			paperNumber: undefined,
+			kind: 'QuestionPaper',
+			pageNumber: 3,
+			pageSize: 20
 		});
 	});
 });

@@ -9,6 +9,8 @@
 	import * as m from '$lib/paraglide/messages';
 	import { pastPaperFileUrl } from '$lib/api/past-papers';
 	import {
+		AskPapersPanel,
+		ContentSearchResults,
 		PastPaperCard,
 		PaperPreviewDialog,
 		FilterMenu,
@@ -24,11 +26,13 @@
 	import {
 		ALL_KINDS,
 		DEFAULT_KIND,
+		SEARCH_MAX_LENGTH,
 		hasActiveFilters,
+		isContentSearch,
 		pastPapersHref,
 		type PastPaperFilters
 	} from '$lib/components/past-papers/papers-url';
-	import type { PastPaper, PastPaperSort } from '$lib/types/past-papers';
+	import type { PastPaper, PastPaperSearchMode, PastPaperSort } from '$lib/types/past-papers';
 	import {
 		ArrowUpDown,
 		BookOpen,
@@ -61,6 +65,8 @@
 
 	const filters = $derived(data.filters);
 	const papers = $derived(data.papers);
+	const results = $derived(data.results);
+	const contentMode = $derived(filters.mode === 'content');
 	const facets = $derived(data.facets);
 	// The route is public, so `data.user` is null for anonymous visitors.
 	const canUpload = $derived(hasPermission(data.user, Permissions.PastPapers.Manage));
@@ -116,6 +122,24 @@
 	let view = $state<'grid' | 'list'>('grid');
 	let previewPaper = $state<PastPaper | null>(null);
 	let previewMemo = $state(false);
+	let previewPage = $state<number | null>(null);
+
+	const modeOptions: { value: PastPaperSearchMode; label: () => string }[] = [
+		{ value: 'title', label: m.pastPapers_search_modeTitle },
+		{ value: 'content', label: m.pastPapers_search_modeContent }
+	];
+	// Filters the ask panel passes along so answers draw on the papers in view.
+	const askScope = $derived({
+		subject: filters.subject ?? undefined,
+		year: filters.year ?? undefined,
+		session: filters.session ?? undefined,
+		grade: filters.grade ?? undefined,
+		language: filters.language ?? undefined,
+		paperNumber: filters.paperNumber ?? undefined,
+		kind: filters.kind ?? undefined
+	});
+	const firstResult = $derived(results ? (results.pageNumber - 1) * results.pageSize + 1 : 0);
+	const lastResult = $derived(results ? firstResult + results.items.length - 1 : 0);
 
 	// Local copy of the search box so typing stays responsive; the URL is
 	// updated after a short pause.
@@ -141,7 +165,14 @@
 	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 	function onSearchInput() {
 		clearTimeout(searchTimer);
-		searchTimer = setTimeout(() => apply({ search: search.trim() }), 300);
+		searchTimer = setTimeout(() => apply({ search: search.trim() }), contentMode ? 450 : 300);
+	}
+
+	function setMode(mode: PastPaperSearchMode) {
+		if (mode === filters.mode) return;
+		clearTimeout(searchTimer);
+		search = search.trim().slice(0, SEARCH_MAX_LENGTH[mode]);
+		apply({ mode, search });
 	}
 
 	function toNumber(value: string): number | null {
@@ -162,13 +193,15 @@
 		});
 	}
 
-	function preview(paper: PastPaper) {
+	function preview(paper: PastPaper, page: number | null = null) {
 		previewMemo = false;
+		previewPage = page;
 		previewPaper = paper;
 	}
 
 	function openMemo(paper: PastPaper) {
 		previewMemo = true;
+		previewPage = null;
 		previewPaper = paper;
 	}
 </script>
@@ -202,7 +235,7 @@
 			{/if}
 
 			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
+				<DropdownMenu.Trigger disabled={contentMode}>
 					{#snippet child({ props })}
 						<button
 							type="button"
@@ -267,16 +300,42 @@
 	</div>
 
 	<div class="flex flex-wrap items-center gap-2">
-		<div class="relative w-full sm:w-64">
+		<div
+			class="flex items-center rounded-md border bg-background p-0.5 shadow-xs"
+			role="group"
+			aria-label={m.pastPapers_search_modeLabel()}
+		>
+			{#each modeOptions as option (option.value)}
+				<button
+					type="button"
+					aria-pressed={filters.mode === option.value}
+					onclick={() => setMode(option.value)}
+					class={cn(
+						'h-7 rounded-[4px] px-2.5 text-xs font-medium transition-colors',
+						filters.mode === option.value
+							? 'bg-primary text-primary-foreground'
+							: 'text-muted-foreground hover:bg-muted'
+					)}
+				>
+					{option.label()}
+				</button>
+			{/each}
+		</div>
+
+		<div class={cn('relative w-full', contentMode ? 'sm:w-80' : 'sm:w-64')}>
 			<Search
 				class="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground"
 				aria-hidden="true"
 			/>
 			<input
 				type="search"
-				aria-label="Search past papers by title or subject"
-				placeholder="Search title & subject…"
-				maxlength={100}
+				aria-label={contentMode
+					? m.pastPapers_search_ariaContent()
+					: m.pastPapers_search_ariaTitle()}
+				placeholder={contentMode
+					? m.pastPapers_search_placeholderContent()
+					: m.pastPapers_search_placeholderTitle()}
+				maxlength={SEARCH_MAX_LENGTH[filters.mode]}
 				bind:value={search}
 				oninput={onSearchInput}
 				class="h-8 w-full rounded-md border bg-background pr-2 pl-8 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -362,7 +421,76 @@
 		{/if}
 	</div>
 
-	{#if !papers}
+	{#if contentMode}
+		<AskPapersPanel
+			signedIn={data.user !== null}
+			initialQuestion={filters.search}
+			scope={askScope}
+			onOpen={preview}
+		/>
+
+		{#if !isContentSearch(filters)}
+			<Card.Root>
+				<Card.Content class="flex flex-col items-center gap-2 py-10 text-center">
+					<Search class="size-6 text-muted-foreground" />
+					<p class="text-sm text-muted-foreground">{m.pastPapers_search_minLength()}</p>
+				</Card.Content>
+			</Card.Root>
+		{:else if !results}
+			<Card.Root>
+				<Card.Content class="flex flex-col items-center gap-2 py-12 text-center" role="alert">
+					<FileText class="size-6 text-muted-foreground" />
+					<p class="text-sm font-medium">{data.loadError}</p>
+					<Button variant="outline" size="sm" class="mt-2" onclick={() => invalidateAll()}>
+						<RotateCw class="size-3.5" />
+						Try again
+					</Button>
+				</Card.Content>
+			</Card.Root>
+		{:else if results.items.length === 0}
+			<Card.Root>
+				<Card.Content class="flex flex-col items-center gap-2 py-12 text-center">
+					<FileText class="size-6 text-muted-foreground" />
+					<p class="text-sm font-medium">{m.pastPapers_content_noResults()}</p>
+					<p class="text-xs text-muted-foreground">{m.pastPapers_content_noResultsHint()}</p>
+				</Card.Content>
+			</Card.Root>
+		{:else}
+			<p class="text-xs text-muted-foreground">
+				<span class="font-semibold text-foreground tabular-nums">{firstResult}-{lastResult}</span>
+				of
+				{m.pastPapers_content_results({ count: results.totalCount.toLocaleString() })}
+			</p>
+			<ContentSearchResults results={results.items} {loading} onOpen={preview} onMemo={openMemo} />
+			{#if results.totalPages > 1}
+				<nav class="flex items-center justify-between gap-2 pt-1" aria-label="Pagination">
+					<Button
+						variant="outline"
+						size="sm"
+						class="h-8 gap-1 text-xs"
+						disabled={!results.hasPreviousPage || loading}
+						onclick={() => apply({ page: filters.page - 1 })}
+					>
+						<ChevronLeft class="size-3.5" />
+						Previous
+					</Button>
+					<p class="text-xs text-muted-foreground tabular-nums">
+						Page {results.pageNumber} of {results.totalPages}
+					</p>
+					<Button
+						variant="outline"
+						size="sm"
+						class="h-8 gap-1 text-xs"
+						disabled={!results.hasNextPage || loading}
+						onclick={() => apply({ page: filters.page + 1 })}
+					>
+						Next
+						<ChevronRight class="size-3.5" />
+					</Button>
+				</nav>
+			{/if}
+		{/if}
+	{:else if !papers}
 		<Card.Root>
 			<Card.Content class="flex flex-col items-center gap-2 py-12 text-center" role="alert">
 				<FileText class="size-6 text-muted-foreground" />
@@ -576,6 +704,7 @@
 <PaperPreviewDialog
 	paper={previewPaper}
 	startWithMemo={previewMemo}
+	page={previewPage}
 	onClose={() => (previewPaper = null)}
 />
 

@@ -67,3 +67,70 @@ export interface PastPaperQuery {
 	pageNumber?: number;
 	pageSize?: number;
 }
+
+/** Whether the search box matches titles and subjects, or the text inside the papers. */
+export type PastPaperSearchMode = 'title' | 'content';
+
+/** A page of a paper whose text matched a content search. */
+export interface PastPaperSearchHit {
+	pageNumber: number;
+	/** Plain text excerpt; matched words are wrapped in `<<` and `>>`. */
+	snippet: string;
+}
+
+/** One paper matched by a content search, with its best matching pages. */
+export interface PastPaperSearchResult {
+	paper: PastPaper;
+	hits: PastPaperSearchHit[];
+	score: number;
+}
+
+/** A page of content search results. */
+export interface PastPaperSearchList {
+	items: PastPaperSearchResult[];
+	totalCount: number;
+	pageNumber: number;
+	pageSize: number;
+	totalPages: number;
+	hasPreviousPage: boolean;
+	hasNextPage: boolean;
+}
+
+/** Query accepted by the content search endpoint. */
+export interface PastPaperSearchQuery {
+	q: string;
+	subject?: string;
+	year?: number;
+	session?: PastPaperSession;
+	grade?: number;
+	language?: PastPaperLanguage;
+	paperNumber?: number;
+	kind?: PastPaperKind;
+	pageNumber?: number;
+	pageSize?: number;
+}
+
+/** Body accepted by the ask endpoint. */
+export interface AskPastPapersInput {
+	question: string;
+	subject?: string;
+	year?: number;
+	session?: PastPaperSession;
+	grade?: number;
+	language?: PastPaperLanguage;
+	paperNumber?: number;
+	kind?: PastPaperKind;
+}
+
+/** A source the answer cites as `[index]`. */
+export interface PastPaperCitation {
+	index: number;
+	paper: PastPaper;
+	pageNumber: number;
+}
+
+/** An answer generated from past paper content, with its cited sources. */
+export interface PastPaperAnswer {
+	answer: string;
+	citations: PastPaperCitation[];
+}

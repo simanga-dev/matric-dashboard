@@ -1,7 +1,11 @@
 import { browserClient } from './client';
 import type {
+	AskPastPapersInput,
 	PastPaper,
+	PastPaperAnswer,
 	PastPaperFacets,
+	PastPaperSearchList,
+	PastPaperSearchQuery,
 	PastPaperList,
 	PastPaperQuery,
 	PastPaperSession
@@ -26,6 +30,59 @@ export async function fetchPastPaperFacets(
 	const { data, error } = await client.GET('/api/v1/past-papers/facets');
 	if (error || !data) throw new Error('Failed to fetch past paper filters');
 	return data;
+}
+
+/** Fetches one page of papers whose text matches the query. */
+export async function searchPastPaperContent(
+	query: PastPaperSearchQuery,
+	client: ApiClient = browserClient
+): Promise<PastPaperSearchList> {
+	const { data, error } = await client.GET('/api/v1/past-papers/search', { params: { query } });
+	if (error || !data) throw new Error('Failed to search past papers');
+	return data;
+}
+
+/** Why an ask request failed, so the UI can show a specific message. */
+export type AskPastPapersFailure =
+	| 'unauthorized'
+	| 'rateLimited'
+	| 'unavailable'
+	| 'invalid'
+	| 'failed';
+
+/** Outcome of {@link askPastPapers}. */
+export type AskPastPapersResult =
+	| { ok: true; answer: PastPaperAnswer }
+	| { ok: false; reason: AskPastPapersFailure };
+
+/** Asks a question answered from past paper content. Requires a signed-in user. */
+export async function askPastPapers(
+	input: AskPastPapersInput,
+	client: ApiClient = browserClient
+): Promise<AskPastPapersResult> {
+	try {
+		const { data, response } = await client.POST('/api/v1/past-papers/ask', { body: input });
+		if (data) return { ok: true, answer: data };
+		return { ok: false, reason: askFailureReason(response.status) };
+	} catch {
+		return { ok: false, reason: 'failed' };
+	}
+}
+
+function askFailureReason(status: number): AskPastPapersFailure {
+	switch (status) {
+		case 400:
+			return 'invalid';
+		case 401:
+		case 403:
+			return 'unauthorized';
+		case 429:
+			return 'rateLimited';
+		case 503:
+			return 'unavailable';
+		default:
+			return 'failed';
+	}
 }
 
 /**

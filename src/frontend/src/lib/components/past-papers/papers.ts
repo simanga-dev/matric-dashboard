@@ -119,3 +119,58 @@ export function formatFileSize(bytes: number): string {
 export function isPreviewable(paper: Pick<PastPaper, 'fileType'>): boolean {
 	return paper.fileType.toLowerCase() === 'pdf';
 }
+
+/** A run of snippet text, flagged when it is a search match. */
+export interface SnippetSegment {
+	text: string;
+	match: boolean;
+}
+
+/**
+ * Splits a search snippet into plain and matched runs. The API wraps matched
+ * words in `<<` and `>>`; the result is rendered as text, never as HTML.
+ */
+export function parseSnippet(snippet: string): SnippetSegment[] {
+	const segments: SnippetSegment[] = [];
+	const pattern = /<<(.*?)>>/gs;
+	let last = 0;
+	for (const found of snippet.matchAll(pattern)) {
+		const start = found.index;
+		if (start > last) segments.push({ text: snippet.slice(last, start), match: false });
+		const matched = found[1] ?? '';
+		if (matched) segments.push({ text: matched, match: true });
+		last = start + found[0].length;
+	}
+	if (last < snippet.length) segments.push({ text: snippet.slice(last), match: false });
+	return segments;
+}
+
+/** A run of answer text, or a reference to citation `[index]`. */
+export type AnswerSegment = { kind: 'text'; text: string } | { kind: 'cite'; index: number };
+
+/**
+ * Splits a generated answer into text and `[n]` citation markers. Markers
+ * whose number is not in `known` stay as plain text so a hallucinated
+ * reference never renders as a link.
+ */
+export function parseAnswer(answer: string, known: ReadonlySet<number>): AnswerSegment[] {
+	const segments: AnswerSegment[] = [];
+	const pattern = /\[(\d{1,3})\]/g;
+	let buffer = '';
+	let last = 0;
+	for (const found of answer.matchAll(pattern)) {
+		const index = Number(found[1]);
+		buffer += answer.slice(last, found.index);
+		last = found.index + found[0].length;
+		if (known.has(index)) {
+			if (buffer) segments.push({ kind: 'text', text: buffer });
+			buffer = '';
+			segments.push({ kind: 'cite', index });
+		} else {
+			buffer += found[0];
+		}
+	}
+	buffer += answer.slice(last);
+	if (buffer) segments.push({ kind: 'text', text: buffer });
+	return segments;
+}
