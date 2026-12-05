@@ -127,7 +127,7 @@ namespace MatricDasbhoard.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
-                        .HasComment("Indexing outcome: 0 = Indexed (chunks searchable), 1 = Failed (permanent, retried only when the stored object changes)");
+                        .HasComment("Indexing outcome: 0 = Indexed (chunks searchable), 1 = Failed (permanent, retried only when the stored object changes), 2 = Pending (never indexed, last attempt failed transiently, retried)");
 
                     b.Property<string>("StorageKey")
                         .IsRequired()

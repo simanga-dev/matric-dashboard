@@ -102,6 +102,15 @@ internal sealed class PastPaperIndexRepository(
     }
 
     /// <inheritdoc />
+    public async Task<Result> SaveAttemptAsync(
+        string paperId, string storageKey, DateTime attemptedAt, CancellationToken cancellationToken)
+    {
+        var state = await TrackStateAsync(paperId, storageKey, cancellationToken);
+        state.MarkAttempted(attemptedAt);
+        return await SaveAsync(paperId, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<Result<int>> RemoveAsync(
         IReadOnlyCollection<string> paperIds, CancellationToken cancellationToken)
     {

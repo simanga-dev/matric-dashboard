@@ -19,7 +19,9 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// <para>
 /// Failure semantics mirror thumbnails: a permanent extraction failure (corrupt, encrypted, oversized, crash,
 /// timeout) is recorded as <see cref="PastPaperIndexStatus.Failed"/> for the stored object's last-modified time,
-/// so the backfill does not retry it until the object is replaced; transient failures record nothing.
+/// so the backfill does not retry it until the object is replaced. A transient failure only records the attempt
+/// time (<see cref="PastPaperIndexStatus.Pending"/> for a never-indexed paper), so the backfill retries it after
+/// papers that were never attempted and cannot be starved by papers that keep failing.
 /// </para>
 /// </summary>
 internal sealed class PastPaperIndexService(
@@ -131,7 +133,13 @@ internal sealed class PastPaperIndexService(
         }
 
         int indexed = 0, failed = 0, attempted = 0;
-        foreach (var paper in pending.OrderBy(p => p.Key, StringComparer.Ordinal).Take(Math.Max(0, batchSize)))
+        // Never-attempted papers first, then the oldest attempts, so papers that keep failing transiently go to
+        // the back of the queue instead of taking every batch.
+        var batch = pending
+            .OrderBy(p => states.TryGetValue(PastPaperId.FromKey(p.Key), out var state) ? state.IndexedAt : DateTime.MinValue)
+            .ThenBy(p => p.Key, StringComparer.Ordinal)
+            .Take(Math.Max(0, batchSize));
+        foreach (var paper in batch)
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -160,6 +168,7 @@ internal sealed class PastPaperIndexService(
                 // One bad paper (or a bug) must not stop the rest of the run.
                 failed++;
                 logger.LogError(ex, "Text index backfill: unexpected error for '{Key}'", paper.Key);
+                await RecordAttemptAsync(PastPaperId.FromKey(paper.Key), paper.Key, cancellationToken);
             }
         }
 
@@ -206,6 +215,7 @@ internal sealed class PastPaperIndexService(
             }
 
             logger.LogError("Text index for '{Key}' not built: opening the paper failed: {Error}", paperKey, opened.Error);
+            await RecordAttemptAsync(paperId, paperKey, cancellationToken);
             return Result<PastPaperIndexOutcome>.Failure(
                 ErrorMessages.PastPapers.TextExtractionUnavailable, ErrorType.ServiceUnavailable);
         }
@@ -219,10 +229,14 @@ internal sealed class PastPaperIndexService(
         {
             var errorType = extracted.ErrorType ?? ErrorType.Validation;
             logger.LogWarning("Text index for '{Key}' not built: extraction failed ({ErrorType})", paperKey, errorType);
-            return errorType == ErrorType.Validation
-                ? await RecordFailureAsync(paperId, paperKey, lastModified, cancellationToken)
-                : Result<PastPaperIndexOutcome>.Failure(
-                    extracted.Error ?? ErrorMessages.PastPapers.TextExtractionUnavailable, errorType);
+            if (errorType == ErrorType.Validation)
+            {
+                return await RecordFailureAsync(paperId, paperKey, lastModified, cancellationToken);
+            }
+
+            await RecordAttemptAsync(paperId, paperKey, cancellationToken);
+            return Result<PastPaperIndexOutcome>.Failure(
+                extracted.Error ?? ErrorMessages.PastPapers.TextExtractionUnavailable, errorType);
         }
 
         var chunks = PastPaperTextChunker.Chunk(extracted.Value);
@@ -230,6 +244,7 @@ internal sealed class PastPaperIndexService(
             timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         if (!saved.IsSuccess)
         {
+            await RecordAttemptAsync(paperId, paperKey, cancellationToken);
             return Result<PastPaperIndexOutcome>.Failure(
                 saved.Error ?? ErrorMessages.PastPapers.IndexStorageFailed, ErrorType.ServiceUnavailable);
         }
@@ -237,6 +252,20 @@ internal sealed class PastPaperIndexService(
         logger.LogInformation("Indexed text for '{Key}': {Pages} pages, {Chunks} chunks",
             paperKey, extracted.Value.Count, chunks.Count);
         return Result<PastPaperIndexOutcome>.Success(PastPaperIndexOutcome.Indexed);
+    }
+
+    /// <summary>
+    /// Records a transiently failed attempt so the backfill retries the paper after others. Best effort: a
+    /// database failure here is logged by the repository and otherwise ignored.
+    /// </summary>
+    private async Task RecordAttemptAsync(string paperId, string paperKey, CancellationToken cancellationToken)
+    {
+        var recorded = await repository.SaveAttemptAsync(
+            paperId, paperKey, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        if (!recorded.IsSuccess)
+        {
+            logger.LogWarning("Could not record the text index attempt for '{Key}'", paperKey);
+        }
     }
 
     /// <summary>

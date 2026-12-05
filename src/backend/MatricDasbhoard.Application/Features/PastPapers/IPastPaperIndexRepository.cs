@@ -57,6 +57,18 @@ public interface IPastPaperIndexRepository : IBaseEntityRepository<PastPaperInde
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Records a transiently failed attempt (see <see cref="PastPaperIndexState.MarkAttempted"/>), creating a
+    /// pending state for a paper that has none. Chunks are not touched.
+    /// </summary>
+    /// <param name="paperId">The paper identifier.</param>
+    /// <param name="storageKey">The object storage key that was attempted.</param>
+    /// <param name="attemptedAt">When the attempt finished (UTC).</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>Success, or a <c>ServiceUnavailable</c> failure when the database rejected the change.</returns>
+    Task<Result> SaveAttemptAsync(
+        string paperId, string storageKey, DateTime attemptedAt, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Removes the states and chunks of the given papers, in one transaction.
     /// </summary>
     /// <param name="paperIds">The paper identifiers.</param>

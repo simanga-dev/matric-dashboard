@@ -12,5 +12,11 @@ public enum PastPaperIndexStatus
     /// The text could not be extracted for a reason tied to the document itself (corrupt, encrypted, too large,
     /// crashed or timed out). It is not retried until the stored object changes.
     /// </summary>
-    Failed = 1
+    Failed = 1,
+
+    /// <summary>
+    /// The paper has never been indexed and its last attempt failed for a transient reason (storage, extractor,
+    /// or database unavailable). It is retried, after papers that were never attempted.
+    /// </summary>
+    Pending = 2
 }

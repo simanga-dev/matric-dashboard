@@ -138,14 +138,51 @@ public sealed class PastPaperIndexServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Index_TransientFailure_RecordsNothing()
+    public async Task Index_TransientFailure_RecordsOnlyAPendingAttempt()
     {
         ExtractorFails(ErrorType.ServiceUnavailable);
 
         var result = await _sut.IndexAsync(PaperKey, force: false, CancellationToken.None);
+        var retried = await _sut.IndexAsync(PaperKey, force: false, CancellationToken.None);
 
         Assert.Equal(ErrorType.ServiceUnavailable, result.ErrorType);
-        Assert.Null(await StateAsync());
+        Assert.Equal(ErrorType.ServiceUnavailable, retried.ErrorType);
+        var state = await StateAsync();
+        Assert.NotNull(state);
+        Assert.Equal(PastPaperIndexStatus.Pending, state.Status);
+        Assert.Equal(Now.UtcDateTime, state.IndexedAt);
+        await _extractor.Received(2).ExtractPagesAsync(Arg.Any<Stream>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Index_TransientFailureOnIndexedPaper_KeepsChunks()
+    {
+        await _sut.IndexAsync(PaperKey, force: false, CancellationToken.None);
+        StorageLists(Stored(PaperKey, Modified.AddDays(1)));
+        ExtractorFails(ErrorType.ServiceUnavailable);
+
+        await _sut.IndexAsync(PaperKey, force: false, CancellationToken.None);
+
+        Assert.Equal(PastPaperIndexStatus.Indexed, (await StateAsync())?.Status);
+        Assert.NotEmpty(await _db.PastPaperChunks.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Backfill_PaperFailingTransiently_DoesNotStarveOthers()
+    {
+        var first = Folder + "A Paper Nov 2025.pdf";
+        var second = Folder + "B Paper Nov 2025.pdf";
+        StorageLists(Stored(first), Stored(second));
+        _storage.OpenReadAsync(first, Arg.Any<CancellationToken>())
+            .Returns(Result<FileStreamOutput>.Failure("storage down", ErrorType.ServiceUnavailable));
+
+        var run1 = await _sut.BackfillAsync(batchSize: 1, CancellationToken.None);
+        var run2 = await _sut.BackfillAsync(batchSize: 1, CancellationToken.None);
+
+        Assert.Equal(1, run1.Value.Failed);
+        Assert.Equal(1, run2.Value.Indexed);
+        Assert.Equal(PastPaperIndexStatus.Indexed, (await StateAsync(second))?.Status);
+        Assert.Equal(PastPaperIndexStatus.Pending, (await StateAsync(first))?.Status);
     }
 
     [Fact]

@@ -29,7 +29,7 @@ internal sealed class PastPaperIndexStateConfiguration : BaseEntityConfiguration
 
         builder.Property(s => s.Status)
             .IsRequired()
-            .HasComment("Indexing outcome: 0 = Indexed (chunks searchable), 1 = Failed (permanent, retried only when the stored object changes)");
+            .HasComment("Indexing outcome: 0 = Indexed (chunks searchable), 1 = Failed (permanent, retried only when the stored object changes), 2 = Pending (never indexed, last attempt failed transiently, retried)");
 
         builder.Property(s => s.IndexedAt)
             .IsRequired();

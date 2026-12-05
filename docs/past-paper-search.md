@@ -37,15 +37,18 @@ keep their page number.
   created by the `AddPastPaperTextIndex` migration with SQL and is not mapped
   in the EF model.
 - `PastPaperIndexStates`: one row per paper (`PaperId`, `StorageKey`,
-  `SourceLastModified`, `Status` 0 = Indexed / 1 = Failed, `IndexedAt`,
-  `PageCount`, `ChunkCount`).
+  `SourceLastModified`, `Status` 0 = Indexed / 1 = Failed / 2 = Pending,
+  `IndexedAt` (last attempt), `PageCount`, `ChunkCount`).
 
 A paper is re-indexed only when its storage key or the object's
 last-modified time changes. Chunks and state are replaced in one
 transaction. A permanent extraction failure (corrupt, encrypted, oversized,
 crash, timeout) is recorded as `Failed` so it is not retried until the
-object is replaced; transient failures (storage, extractor, or database
-unavailable) record nothing and are retried.
+object is replaced. Transient failures (storage, extractor, or database
+unavailable) only record the attempt time (status `Pending` for a paper
+that was never indexed; an indexed paper keeps its chunks) and are retried.
+The backfill takes never-attempted papers first, then the oldest attempts,
+so papers that keep failing cannot starve the rest.
 
 ## Indexing jobs
 

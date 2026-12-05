@@ -30,7 +30,8 @@ public sealed class PastPaperIndexState : BaseEntity
     public PastPaperIndexStatus Status { get; private set; }
 
     /// <summary>
-    /// Gets when the last indexing attempt finished (UTC), whatever its outcome.
+    /// Gets when the last indexing attempt finished (UTC), whatever its outcome, including transient failures.
+    /// The backfill retries the oldest attempts first.
     /// </summary>
     public DateTime IndexedAt { get; private set; }
 
@@ -53,8 +54,9 @@ public sealed class PastPaperIndexState : BaseEntity
     }
 
     /// <summary>
-    /// Creates the state for a paper that has not been indexed yet. Call <see cref="MarkIndexed"/> or
-    /// <see cref="MarkFailed"/> before saving.
+    /// Creates the state for a paper that has not been indexed yet, with status
+    /// <see cref="PastPaperIndexStatus.Pending"/>. Call <see cref="MarkIndexed"/>, <see cref="MarkFailed"/>, or
+    /// <see cref="MarkAttempted"/> before saving.
     /// </summary>
     /// <param name="paperId">The paper identifier (32 lowercase hex characters).</param>
     /// <param name="storageKey">The object storage key of the paper.</param>
@@ -67,6 +69,7 @@ public sealed class PastPaperIndexState : BaseEntity
         Id = Guid.NewGuid();
         PaperId = paperId;
         StorageKey = storageKey;
+        Status = PastPaperIndexStatus.Pending;
     }
 
     /// <summary>
@@ -103,14 +106,23 @@ public sealed class PastPaperIndexState : BaseEntity
     }
 
     /// <summary>
+    /// Records an attempt that failed transiently. Only the attempt time changes: an indexed paper keeps its
+    /// chunks and stays stale (so it is retried), and a never-indexed paper stays
+    /// <see cref="PastPaperIndexStatus.Pending"/>.
+    /// </summary>
+    /// <param name="attemptedAt">When the attempt finished.</param>
+    public void MarkAttempted(DateTime attemptedAt) => IndexedAt = attemptedAt.ToUniversalTime();
+
+    /// <summary>
     /// Returns whether this state still describes the stored object: same key and same last-modified time.
-    /// A current state (indexed or failed) needs no further work.
+    /// A current state (indexed or failed) needs no further work; a pending state is never current.
     /// </summary>
     /// <param name="storageKey">The object storage key.</param>
     /// <param name="sourceLastModified">When the object was last modified, if known.</param>
     /// <returns><c>true</c> when the object has not changed since the last attempt.</returns>
     public bool IsCurrentFor(string storageKey, DateTime? sourceLastModified) =>
-        string.Equals(StorageKey, storageKey, StringComparison.Ordinal)
+        Status != PastPaperIndexStatus.Pending
+        && string.Equals(StorageKey, storageKey, StringComparison.Ordinal)
         && Nullable.Equals(SourceLastModified, sourceLastModified?.ToUniversalTime());
 
     private void Record(string storageKey, DateTime? sourceLastModified, PastPaperIndexStatus status, DateTime at)
