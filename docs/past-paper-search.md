@@ -67,7 +67,8 @@ Both need `JobScheduling:Enabled=true`.
 ## Search endpoint
 
 `GET /api/v1/past-papers/search` (public, rate limit policy
-`past-paper-search`, 30 requests per minute per IP by default).
+`past-paper-search`: 30 requests per minute per IP, chained with a limit of
+6 searches in flight across all clients, `GlobalConcurrentLimit`).
 
 | Parameter | Notes |
 | --- | --- |

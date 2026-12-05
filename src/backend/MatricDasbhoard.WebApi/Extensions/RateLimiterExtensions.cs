@@ -45,7 +45,7 @@ internal static class RateLimiterExtensions
             AddUserPolicy(opt, RateLimitPolicies.AdminMutations, rateLimitOptions.AdminMutations);
             AddPastPaperFilesPolicy(opt, rateLimitOptions.PastPaperFiles);
             AddPastPaperUploadsPolicy(opt, rateLimitOptions.PastPaperUploads);
-            AddIpPolicy(opt, RateLimitPolicies.PastPaperSearch, rateLimitOptions.PastPaperSearch);
+            AddPastPaperSearchPolicy(opt, rateLimitOptions.PastPaperSearch);
             AddPastPaperAskPolicy(opt, rateLimitOptions.PastPaperAsk);
         });
 
@@ -211,6 +211,37 @@ internal static class RateLimiterExtensions
                     QueueLimit = 0,
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst
                 })));
+        });
+    }
+
+    /// <summary>
+    /// Adds the past paper search policy: a fixed window per client IP address chained with a concurrency limit
+    /// shared by every partition, so the number of full-text queries in flight stays bounded whatever the number
+    /// of client addresses.
+    /// </summary>
+    private static void AddPastPaperSearchPolicy(RateLimiterOptions options,
+        RateLimitingOptions.PastPaperSearchLimitOptions policyOptions)
+    {
+        var global = new ConcurrencyLimiter(new ConcurrencyLimiterOptions
+        {
+            PermitLimit = policyOptions.GlobalConcurrentLimit,
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        });
+
+        options.AddPolicy(RateLimitPolicies.PastPaperSearch, context =>
+        {
+            var partitionKey = context.Connection.RemoteIpAddress?.ToString();
+
+            if (partitionKey is null)
+            {
+                WarnAnonymousFallback(context);
+                partitionKey = "anonymous";
+            }
+
+            return RateLimitPartition.Get(partitionKey, _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(CreateFixedWindowOptions(policyOptions)),
+                new SharedRateLimiter(global)));
         });
     }
 

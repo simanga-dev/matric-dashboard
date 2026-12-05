@@ -272,12 +272,21 @@ public sealed class RateLimitingOptions
     }
 
     /// <summary>
-    /// Configuration options for the public past paper content search rate limiter, partitioned by IP address.
-    /// Each search runs full-text queries against the database, so it is stricter than the global limit.
-    /// Defaults to 30 requests per 1 minute with no queuing.
+    /// Configuration options for the public past paper content search rate limiter: a fixed window partitioned
+    /// by IP address, chained with a concurrency limit shared by all clients. Each search runs full-text queries
+    /// against the database, so it is stricter than the global limit and the shared limit bounds database load
+    /// however many addresses a client uses.
+    /// Defaults to 30 requests per 1 minute per address and 6 concurrent searches in total, with no queuing.
     /// </summary>
     public sealed class PastPaperSearchLimitOptions : FixedWindowPolicyOptions
     {
+        /// <summary>
+        /// Gets or sets the most searches running at once across all clients (per API instance). Requests beyond
+        /// it are rejected with 429 until a search completes.
+        /// </summary>
+        [Range(1, 1000)]
+        public int GlobalConcurrentLimit { get; [UsedImplicitly] init; } = 6;
+
         /// <summary>
         /// Initializes default values for the past paper search rate limiter.
         /// </summary>

@@ -221,4 +221,16 @@ public class RateLimitingOptionsValidationTests
         Assert.Equal(500, options.GlobalPermitsPerDay);
         Assert.Equal(1, options.ConcurrentRequestLimit);
     }
+
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(0, false)]
+    [InlineData(1001, false)]
+    public void PastPaperSearch_GlobalConcurrentLimit_IsRangeChecked(int limit, bool valid)
+    {
+        var options = new RateLimitingOptions.PastPaperSearchLimitOptions { GlobalConcurrentLimit = limit };
+
+        Assert.Equal(valid, Validate(options).Count == 0);
+        Assert.Equal(6, new RateLimitingOptions.PastPaperSearchLimitOptions().GlobalConcurrentLimit);
+    }
 }
