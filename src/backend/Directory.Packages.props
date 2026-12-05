@@ -48,6 +48,8 @@
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.2" />
     <!-- PDFtoImage 5.2.x is the last line built against SkiaSharp 3.119.2; 5.3.0+ requires SkiaSharp 4.x. -->
     <PackageVersion Include="PDFtoImage" Version="5.2.1" />
+    <!-- Managed PDF text extraction; referenced only by MatricDasbhoard.ThumbnailRenderer (isolated child process). -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <ItemGroup Label="Test">
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />

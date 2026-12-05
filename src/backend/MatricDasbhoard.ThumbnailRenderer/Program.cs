@@ -1,18 +1,28 @@
+using System.Buffers;
+using System.Text.Json;
 using PDFtoImage;
 using SkiaSharp;
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace MatricDasbhoard.ThumbnailRenderer;
 
 /// <summary>
-/// Renders page one of a PDF to a bounded WebP thumbnail. Runs as a short-lived child process of the API so a
-/// PDFium crash, hang, or memory blow-up cannot affect the API process.
+/// Processes one untrusted PDF in a short-lived child process of the API, so a parser crash, hang, or memory
+/// blow-up cannot affect the API process. Two modes share the same hardening:
+/// <list type="bullet">
+/// <item><c>MatricDasbhoard.ThumbnailRenderer &lt;input.pdf&gt; &lt;output.webp&gt;</c> renders page one to a
+/// bounded WebP thumbnail with PDFium.</item>
+/// <item><c>MatricDasbhoard.ThumbnailRenderer --extract-text &lt;input.pdf&gt; &lt;output.json&gt;</c> extracts
+/// the text of every page with PdfPig and writes a JSON array of <c>{"page": n, "text": "..."}</c> objects
+/// (see <see cref="ExtractTextFlag"/>).</item>
+/// </list>
 /// <para>
-/// Usage: <c>MatricDasbhoard.ThumbnailRenderer &lt;input.pdf&gt; &lt;output.webp&gt;</c>. The only inputs are
-/// the two paths and the <see cref="WatchdogEnvironmentVariable"/> deadline; the process opens no network
-/// connections and reads no other files or settings.
+/// The only inputs are the paths, the optional mode flag, and the <see cref="WatchdogEnvironmentVariable"/>
+/// deadline; the process opens no network connections and reads no other files or settings.
 /// </para>
 /// <para>
-/// Exit codes (mirrored in the API's <c>ProcessPdfThumbnailRenderer</c>): <see cref="ExitSuccess"/>,
+/// Exit codes (mirrored in the API's <c>PdfChildProcessRunner</c>, for both modes): <see cref="ExitSuccess"/>,
 /// <see cref="ExitInvalidPdf"/> for a corrupt, encrypted, empty, or oversized document (permanent), and
 /// <see cref="ExitUnexpected"/> for argument, platform, and file access errors (transient). stdout carries only <see cref="StartedMarker"/>;
 /// diagnostics go to stderr.
@@ -20,7 +30,7 @@ namespace MatricDasbhoard.ThumbnailRenderer;
 /// </summary>
 internal static class Program
 {
-    /// <summary>The thumbnail was written to the output path.</summary>
+    /// <summary>The thumbnail or extracted text was written to the output path.</summary>
     internal const int ExitSuccess = 0;
 
     /// <summary>
@@ -35,13 +45,13 @@ internal static class Program
     /// <summary>
     /// Printed to stdout as soon as managed code runs. It lets the API tell a crash during rendering (marker
     /// present, then a signal) from a .NET host or deployment failure (no marker), whose truncated exit codes
-    /// overlap the 128 + signal range. Mirrored in the API's <c>ProcessPdfThumbnailRenderer</c>.
+    /// overlap the 128 + signal range. Mirrored in the API's <c>PdfChildProcessRunner</c>.
     /// </summary>
     internal const string StartedMarker = "matric-thumbnail-renderer:started";
 
     /// <summary>
     /// Environment variable with the watchdog deadline in seconds, set by the API to its own timeout plus a
-    /// grace period (mirrored in <c>ProcessPdfThumbnailRenderer</c>). It is the only input besides the two paths.
+    /// grace period (mirrored in <c>PdfChildProcessRunner</c>). It is the only input besides the paths and mode flag.
     /// </summary>
     internal const string WatchdogEnvironmentVariable = "MATRIC_THUMBNAIL_WATCHDOG_SECONDS";
 
@@ -61,6 +71,21 @@ internal static class Program
     private const long MaxInputBytes = 50L * 1024 * 1024;
 
     /// <summary>
+    /// First argument that selects text extraction instead of thumbnail rendering. Mirrored in the API's
+    /// <c>ProcessPdfTextExtractor</c>.
+    /// </summary>
+    internal const string ExtractTextFlag = "--extract-text";
+
+    /// <summary>Pages beyond this number are not extracted (past papers have far fewer).</summary>
+    private const int MaxTextPages = 1000;
+
+    /// <summary>Characters kept per page; the rest of a pathological page is dropped.</summary>
+    private const int MaxPageTextChars = 50_000;
+
+    /// <summary>Characters kept per document, bounding the JSON output the API has to read.</summary>
+    private const int MaxDocumentTextChars = 4_000_000;
+
+    /// <summary>
     /// Entry point. Returns one of the documented exit codes and never lets an exception escape.
     /// </summary>
     private static int Main(string[] args)
@@ -70,9 +95,11 @@ internal static class Program
         Console.Out.Flush();
         LowerOomPriority();
 
-        if (args.Length != 2 || string.IsNullOrWhiteSpace(args[0]) || string.IsNullOrWhiteSpace(args[1]))
+        var extractText = args.Length == 3 && args[0] == ExtractTextFlag;
+        var paths = extractText ? args[1..] : args;
+        if (paths.Length != 2 || string.IsNullOrWhiteSpace(paths[0]) || string.IsNullOrWhiteSpace(paths[1]))
         {
-            Console.Error.WriteLine("usage: MatricDasbhoard.ThumbnailRenderer <input.pdf> <output.webp>");
+            Console.Error.WriteLine("usage: MatricDasbhoard.ThumbnailRenderer [--extract-text] <input.pdf> <output>");
             return ExitUnexpected;
         }
 
@@ -85,7 +112,7 @@ internal static class Program
 
         try
         {
-            return Render(args[0], args[1]);
+            return extractText ? ExtractText(paths[0], paths[1]) : Render(paths[0], paths[1]);
         }
         catch (Exception ex)
         {
@@ -156,28 +183,10 @@ internal static class Program
     [System.Runtime.Versioning.SupportedOSPlatform("macos")]
     private static int Render(string inputPath, string outputPath)
     {
-        FileStream pdf;
-        try
+        var opened = OpenInput(inputPath, out var pdf);
+        if (pdf is null)
         {
-            var input = new FileInfo(inputPath);
-            if (!input.Exists)
-            {
-                Console.Error.WriteLine("input file not found");
-                return ExitUnexpected;
-            }
-
-            if (input.Length > MaxInputBytes)
-            {
-                Console.Error.WriteLine($"input exceeds {MaxInputBytes} bytes");
-                return ExitInvalidPdf;
-            }
-
-            pdf = input.OpenRead();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"input not readable: {ex.GetType().Name}");
-            return ExitUnexpected;
+            return opened;
         }
 
         byte[] webp;
@@ -209,10 +218,53 @@ internal static class Program
             return ExitInvalidPdf;
         }
 
+        return WriteOutput(outputPath, webp);
+    }
+
+    /// <summary>
+    /// Opens the input PDF after checking that it exists and is within <see cref="MaxInputBytes"/>.
+    /// </summary>
+    /// <returns>
+    /// <see cref="ExitSuccess"/> with an open stream in <paramref name="pdf"/>, or the exit code to return
+    /// (with <paramref name="pdf"/> set to <c>null</c>).
+    /// </returns>
+    private static int OpenInput(string inputPath, out FileStream? pdf)
+    {
+        pdf = null;
+        try
+        {
+            var input = new FileInfo(inputPath);
+            if (!input.Exists)
+            {
+                Console.Error.WriteLine("input file not found");
+                return ExitUnexpected;
+            }
+
+            if (input.Length > MaxInputBytes)
+            {
+                Console.Error.WriteLine($"input exceeds {MaxInputBytes} bytes");
+                return ExitInvalidPdf;
+            }
+
+            pdf = input.OpenRead();
+            return ExitSuccess;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"input not readable: {ex.GetType().Name}");
+            return ExitUnexpected;
+        }
+    }
+
+    /// <summary>
+    /// Writes <paramref name="data"/> to <paramref name="outputPath"/>, which must not already exist.
+    /// </summary>
+    private static int WriteOutput(string outputPath, ReadOnlySpan<byte> data)
+    {
         try
         {
             using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            output.Write(webp);
+            output.Write(data);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -221,6 +273,105 @@ internal static class Program
         }
 
         return ExitSuccess;
+    }
+
+    /// <summary>
+    /// Extracts the text of every page (in content order) with PdfPig and writes it as a JSON array of
+    /// <c>{"page": n, "text": "..."}</c> objects to <paramref name="outputPath"/>. Text is not normalised here;
+    /// the API does that. Output is bounded by <see cref="MaxTextPages"/>, <see cref="MaxPageTextChars"/>, and
+    /// <see cref="MaxDocumentTextChars"/>; content past those limits is dropped, not reported as an error.
+    /// <para>
+    /// Exit code policy matches <see cref="Render"/>: once the input is open, a document that cannot be parsed
+    /// (corrupt, encrypted, no pages, managed out-of-memory under the heap cap) is <see cref="ExitInvalidPdf"/>.
+    /// A single page that fails to extract is written with empty text so one broken page does not lose the
+    /// rest of the document.
+    /// </para>
+    /// </summary>
+    private static int ExtractText(string inputPath, string outputPath)
+    {
+        var opened = OpenInput(inputPath, out var pdf);
+        if (pdf is null)
+        {
+            return opened;
+        }
+
+        var json = new ArrayBufferWriter<byte>();
+        try
+        {
+            using (pdf)
+            using (var document = PdfDocument.Open(pdf, new ParsingOptions { UseLenientParsing = true, SkipMissingFonts = true }))
+            {
+                if (document.NumberOfPages <= 0)
+                {
+                    Console.Error.WriteLine("document has no pages");
+                    return ExitInvalidPdf;
+                }
+
+                WritePages(document, json);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Everything here is driven by the document's content, so retrying cannot help.
+            Console.Error.WriteLine($"text extraction failed: {ex.GetType().Name}");
+            return ExitInvalidPdf;
+        }
+
+        return WriteOutput(outputPath, json.WrittenSpan);
+    }
+
+    /// <summary>
+    /// Serialises the pages of <paramref name="document"/> as a JSON array into <paramref name="output"/>.
+    /// </summary>
+    private static void WritePages(PdfDocument document, IBufferWriter<byte> output)
+    {
+        using var writer = new Utf8JsonWriter(output);
+        writer.WriteStartArray();
+        var remaining = MaxDocumentTextChars;
+        var pageCount = Math.Min(document.NumberOfPages, MaxTextPages);
+        for (var number = 1; number <= pageCount; number++)
+        {
+            string text;
+            try
+            {
+                text = ContentOrderTextExtractor.GetText(document.GetPage(number));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Console.Error.WriteLine($"page {number} text extraction failed: {ex.GetType().Name}");
+                text = string.Empty;
+            }
+
+            text = Truncate(text, Math.Min(MaxPageTextChars, remaining));
+            remaining -= text.Length;
+
+            writer.WriteStartObject();
+            writer.WriteNumber("page", number);
+            writer.WriteString("text", text);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    /// <summary>
+    /// Shortens <paramref name="text"/> to at most <paramref name="maxChars"/> characters without splitting a
+    /// surrogate pair, which the JSON writer would reject.
+    /// </summary>
+    private static string Truncate(string text, int maxChars)
+    {
+        if (text.Length <= maxChars)
+        {
+            return text;
+        }
+
+        var length = Math.Max(0, maxChars);
+        if (length > 0 && char.IsHighSurrogate(text[length - 1]))
+        {
+            length--;
+        }
+
+        return text[..length];
     }
 
     /// <summary>

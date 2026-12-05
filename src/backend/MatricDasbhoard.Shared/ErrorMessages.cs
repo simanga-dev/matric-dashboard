@@ -238,6 +238,8 @@ public static class ErrorMessages
         public const string UploadFailed = "The past paper could not be stored. Please try again later.";
         public const string ThumbnailRenderFailed = "The PDF could not be rendered as a thumbnail.";
         public const string ThumbnailStorageFailed = "The thumbnail could not be read or stored. Please try again later.";
+        public const string TextExtractionFailed = "The PDF text could not be extracted.";
+        public const string TextExtractionUnavailable = "PDF text extraction is temporarily unavailable. Please try again later.";
     }
 
     /// <summary>

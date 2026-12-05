@@ -29,6 +29,38 @@ internal static class MinimalPdf
                 $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {widthPoints} {heightPoints}] /Contents 3 0 R /Resources << >> >>"));
         }
 
+        return Serialize(objects);
+    }
+
+    /// <summary>
+    /// Builds a document with one page per entry of <paramref name="pageTexts"/>, each drawing its text with the
+    /// standard Helvetica font. Text must be plain ASCII without parentheses or backslashes.
+    /// </summary>
+    public static byte[] WithText(params string[] pageTexts)
+    {
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            string.Empty, // Pages, filled in below once the page object numbers are known.
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        };
+
+        var kids = new List<string>();
+        foreach (var text in pageTexts)
+        {
+            var content = $"BT /F1 12 Tf 72 700 Td ({text}) Tj ET";
+            objects.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
+            var contentNumber = objects.Count;
+            objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {contentNumber} 0 R /Resources << /Font << /F1 3 0 R >> >> >>");
+            kids.Add($"{objects.Count} 0 R");
+        }
+
+        objects[1] = $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {kids.Count} >>";
+        return Serialize(objects);
+    }
+
+    private static byte[] Serialize(List<string> objects)
+    {
         var builder = new StringBuilder("%PDF-1.4\n");
         var offsets = new List<int>();
         for (var i = 0; i < objects.Count; i++)

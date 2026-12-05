@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
             services.AddSingleton<IPdfThumbnailRenderer, ProcessPdfThumbnailRenderer>();
+            services.AddSingleton<IPdfTextExtractor, ProcessPdfTextExtractor>();
             return services;
         }
     }

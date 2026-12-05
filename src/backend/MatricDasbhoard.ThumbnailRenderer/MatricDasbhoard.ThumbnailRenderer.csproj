@@ -23,6 +23,7 @@
 
     <ItemGroup>
         <PackageReference Include="PDFtoImage" />
+        <PackageReference Include="PdfPig" />
         <PackageReference Include="SkiaSharp" />
         <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     </ItemGroup>
