@@ -16,8 +16,9 @@ public interface IPastPaperAskService
     /// <param name="input">The question and filters.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>
-    /// The answer with the cited sources, or a <c>ServiceUnavailable</c> failure when the language model is not
-    /// configured or unavailable, or the catalog or index cannot be read.
+    /// The answer with the cited sources; a <c>Forbidden</c> failure when the caller's email address is not
+    /// confirmed; or a <c>ServiceUnavailable</c> failure when the language model is not configured or unavailable,
+    /// or the catalog or index cannot be read.
     /// </returns>
     Task<Result<PastPaperAnswerOutput>> AskAsync(AskPastPapersInput input, CancellationToken cancellationToken);
 }

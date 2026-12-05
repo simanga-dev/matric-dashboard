@@ -1,9 +1,11 @@
+using MatricDasbhoard.Application.Features.Authentication.Dtos;
 using MatricDasbhoard.Application.Features.Chat;
 using MatricDasbhoard.Application.Features.Chat.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Enums;
 using MatricDasbhoard.Application.Features.PastPapers.Search;
+using MatricDasbhoard.Application.Identity;
 using MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 using MatricDasbhoard.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,6 +17,7 @@ public class PastPaperAskServiceTests
 {
     private readonly IPastPaperSearchService _search = Substitute.For<IPastPaperSearchService>();
     private readonly IChatCompletionService _chat = Substitute.For<IChatCompletionService>();
+    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly PastPaperAskService _sut;
 
     private static readonly PastPaperOutput Physics = new(
@@ -26,14 +29,44 @@ public class PastPaperAskServiceTests
 
     public PastPaperAskServiceTests()
     {
-        _sut = new PastPaperAskService(_search, _chat, NullLogger<PastPaperAskService>.Instance);
+        _sut = new PastPaperAskService(_search, _chat, _users, NullLogger<PastPaperAskService>.Instance);
         _chat.IsConfigured.Returns(true);
+        CurrentUser(confirmed: true);
         _search.RetrieveSourcesAsync(Arg.Any<string>(), Arg.Any<PastPaperFilterInput>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result<IReadOnlyList<PastPaperSourceChunk>>.Success(
             [
                 new PastPaperSourceChunk(Physics, 4, "Kinetic energy is the energy an object has due to motion."),
                 new PastPaperSourceChunk(Physics, 9, "Ek = 1/2 m v squared.")
             ]));
+    }
+
+    private void CurrentUser(bool confirmed) =>
+        _users.GetCurrentUserAsync(Arg.Any<CancellationToken>()).Returns(Result<UserOutput>.Success(new UserOutput(
+            Guid.NewGuid(), "learner@example.com", null, null, null, null, false, [], [], IsEmailConfirmed: confirmed)));
+
+    [Fact]
+    public async Task Ask_UnconfirmedEmail_Returns403WithoutRetrievalOrModelCall()
+    {
+        CurrentUser(confirmed: false);
+
+        var result = await _sut.AskAsync(Input, CancellationToken.None);
+
+        Assert.Equal(ErrorType.Forbidden, result.ErrorType);
+        Assert.Equal(ErrorMessages.PastPapers.AskEmailNotConfirmed, result.Error);
+        await _search.DidNotReceive().RetrieveSourcesAsync(Arg.Any<string>(), Arg.Any<PastPaperFilterInput>(),
+            Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _chat.DidNotReceive().CompleteAsync(Arg.Any<IReadOnlyList<ChatMessage>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Ask_UserLookupFails_PropagatesUnauthorized()
+    {
+        _users.GetCurrentUserAsync(Arg.Any<CancellationToken>())
+            .Returns(Result<UserOutput>.Failure(ErrorMessages.Auth.NotAuthenticated, ErrorType.Unauthorized));
+
+        var result = await _sut.AskAsync(Input, CancellationToken.None);
+
+        Assert.Equal(ErrorType.Unauthorized, result.ErrorType);
     }
 
     [Fact]

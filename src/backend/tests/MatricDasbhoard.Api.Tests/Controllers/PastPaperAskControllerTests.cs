@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using MatricDasbhoard.Api.Tests.Contracts;
 using MatricDasbhoard.Api.Tests.Fixtures;
+using MatricDasbhoard.Application.Features.Authentication.Dtos;
 using MatricDasbhoard.Application.Features.Chat.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Enums;
@@ -32,6 +33,11 @@ public class PastPaperAskControllerTests : IClassFixture<CustomWebApplicationFac
 
     public void Dispose() => _client.Dispose();
 
+    private void CurrentUser(bool confirmed) =>
+        _factory.UserService.GetCurrentUserAsync(Arg.Any<CancellationToken>()).Returns(Result<UserOutput>.Success(
+            new UserOutput(Guid.Parse(TestAuthHandler.DefaultUserId), "test@example.com", null, null, null, null,
+                false, ["User"], [AppPermissions.PastPapers.Ask], IsEmailConfirmed: confirmed)));
+
     private static PastPaperOutput Paper() => new(
         PaperId, "Physical Sciences P1 Nov 2024 Eng", "Physical Sciences", 2024, PastPaperSession.November, 12, 1,
         PastPaperKind.QuestionPaper, PastPaperLanguage.English, null, "pdf", 1024, null);
@@ -51,6 +57,7 @@ public class PastPaperAskControllerTests : IClassFixture<CustomWebApplicationFac
 
     private void ConfiguredWithSources()
     {
+        CurrentUser(confirmed: true);
         _factory.ChatCompletionService.IsConfigured.Returns(true);
         _factory.PastPaperSearchService.RetrieveSourcesAsync(Arg.Any<string>(), Arg.Any<PastPaperFilterInput>(),
                 Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -79,6 +86,21 @@ public class PastPaperAskControllerTests : IClassFixture<CustomWebApplicationFac
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         await _factory.PastPaperSearchService.DidNotReceive().RetrieveSourcesAsync(Arg.Any<string>(),
             Arg.Any<PastPaperFilterInput>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Ask_UnconfirmedEmail_Returns403ProblemDetails()
+    {
+        ConfiguredWithSources();
+        CurrentUser(confirmed: false);
+
+        using var response = await PostAsync(new { question = "What is kinetic energy?" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(ErrorMessages.PastPapers.AskEmailNotConfirmed, problem?.Detail);
+        await _factory.ChatCompletionService.DidNotReceive()
+            .CompleteAsync(Arg.Any<IReadOnlyList<ChatMessage>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

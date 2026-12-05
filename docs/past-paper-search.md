@@ -131,6 +131,9 @@ Flow:
 
 1. If no DeepSeek API key is configured, return 503 ProblemDetails
    ("Answering questions about past papers is not available right now.").
+   If the caller has not confirmed their email address, return 403
+   ProblemDetails (unconfirmed accounts can sign in, so this stops
+   throwaway sign-ups from spending money).
 2. Retrieve up to 8 chunks with the search service (same fallback and
    filters, at most one chunk per page and three per paper).
 3. With no matching text, return a fixed answer and no citations without

@@ -2,6 +2,7 @@ using MatricDasbhoard.Application.Features.Chat;
 using MatricDasbhoard.Application.Features.PastPapers;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Search;
+using MatricDasbhoard.Application.Identity;
 using MatricDasbhoard.Shared;
 using Microsoft.Extensions.Logging;
 
@@ -11,11 +12,13 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// Answers questions from past paper content: retrieves the best-matching chunks through
 /// <see cref="IPastPaperSearchService"/>, builds a grounded prompt with <see cref="PastPaperPromptBuilder"/>, asks
 /// <see cref="IChatCompletionService"/>, and maps the <c>[n]</c> markers in the reply back to papers and pages.
-/// The model is not called when it is unconfigured or when no text matches.
+/// The model is not called when it is unconfigured, when the caller's email address is not confirmed (unconfirmed
+/// accounts can sign in, so this stops throwaway sign-ups from spending money), or when no text matches.
 /// </summary>
 internal sealed class PastPaperAskService(
     IPastPaperSearchService searchService,
     IChatCompletionService chatCompletionService,
+    IUserService userService,
     ILogger<PastPaperAskService> logger) : IPastPaperAskService
 {
     /// <summary>The most chunks retrieved as sources for one question.</summary>
@@ -29,6 +32,22 @@ internal sealed class PastPaperAskService(
         {
             return Result<PastPaperAnswerOutput>.Failure(
                 ErrorMessages.PastPapers.AskNotConfigured, ErrorType.ServiceUnavailable);
+        }
+
+        // Cached per user and invalidated when the account changes, so this is not a database read per call.
+        var user = await userService.GetCurrentUserAsync(cancellationToken);
+        if (!user.IsSuccess)
+        {
+            return Result<PastPaperAnswerOutput>.Failure(
+                user.Error ?? ErrorMessages.Auth.NotAuthenticated, user.ErrorType ?? ErrorType.Unauthorized);
+        }
+
+        if (!user.Value.IsEmailConfirmed)
+        {
+            logger.LogInformation("Past paper question rejected: user '{UserId}' has not confirmed their email",
+                user.Value.Id);
+            return Result<PastPaperAnswerOutput>.Failure(
+                ErrorMessages.PastPapers.AskEmailNotConfirmed, ErrorType.Forbidden);
         }
 
         var retrieved = await searchService.RetrieveSourcesAsync(

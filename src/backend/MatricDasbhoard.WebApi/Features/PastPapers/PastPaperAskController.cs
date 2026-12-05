@@ -26,7 +26,7 @@ public class PastPaperAskController(IPastPaperAskService pastPaperAskService) : 
     /// <response code="200">Returns the answer and the cited sources.</response>
     /// <response code="400">If the question is missing, shorter than 5 or longer than 500 characters, or a filter is invalid.</response>
     /// <response code="401">If the user is not authenticated.</response>
-    /// <response code="403">If the user lacks the past paper question permission.</response>
+    /// <response code="403">If the user lacks the past paper question permission or has not confirmed their email address.</response>
     /// <response code="429">If the user exceeds the question rate limit.</response>
     /// <response code="503">If question answering is not configured, or the language model, catalog, or index is unavailable.</response>
     [HttpPost("ask")]
