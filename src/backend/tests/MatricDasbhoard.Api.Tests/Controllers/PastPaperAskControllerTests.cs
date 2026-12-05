@@ -5,6 +5,7 @@ using MatricDasbhoard.Api.Tests.Fixtures;
 using MatricDasbhoard.Application.Features.Chat.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.Application.Features.PastPapers.Enums;
+using MatricDasbhoard.Application.Identity.Constants;
 using MatricDasbhoard.Shared;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,12 +36,14 @@ public class PastPaperAskControllerTests : IClassFixture<CustomWebApplicationFac
         PaperId, "Physical Sciences P1 Nov 2024 Eng", "Physical Sciences", 2024, PastPaperSession.November, 12, 1,
         PastPaperKind.QuestionPaper, PastPaperLanguage.English, null, "pdf", 1024, null);
 
-    private async Task<HttpResponseMessage> PostAsync(object body, string? authorization = "Test")
+    private static readonly string AskUser = TestAuth.WithPermissions(AppPermissions.PastPapers.Ask);
+
+    private async Task<HttpResponseMessage> PostAsync(object body, string? authorization = null, bool anonymous = false)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Url) { Content = JsonContent.Create(body) };
-        if (authorization is not null)
+        if (!anonymous)
         {
-            request.Headers.TryAddWithoutValidation("Authorization", authorization);
+            request.Headers.TryAddWithoutValidation("Authorization", authorization ?? AskUser);
         }
 
         return await _client.SendAsync(request);
@@ -58,11 +61,36 @@ public class PastPaperAskControllerTests : IClassFixture<CustomWebApplicationFac
     [Fact]
     public async Task Ask_Anonymous_Returns401()
     {
-        using var response = await PostAsync(new { question = "What is kinetic energy?" }, authorization: null);
+        using var response = await PostAsync(new { question = "What is kinetic energy?" }, anonymous: true);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         await _factory.ChatCompletionService.DidNotReceive()
             .CompleteAsync(Arg.Any<IReadOnlyList<ChatMessage>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Ask_WithoutAskPermission_Returns403()
+    {
+        ConfiguredWithSources();
+
+        using var response = await PostAsync(new { question = "What is kinetic energy?" }, authorization: TestAuth.User());
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        await _factory.PastPaperSearchService.DidNotReceive().RetrieveSourcesAsync(Arg.Any<string>(),
+            Arg.Any<PastPaperFilterInput>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Ask_Superuser_IsAllowed()
+    {
+        ConfiguredWithSources();
+        _factory.ChatCompletionService.CompleteAsync(Arg.Any<IReadOnlyList<ChatMessage>>(), Arg.Any<CancellationToken>())
+            .Returns(Result<string>.Success("Answer [1]."));
+
+        using var response = await PostAsync(new { question = "What is kinetic energy?" }, authorization: TestAuth.Superuser());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

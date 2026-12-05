@@ -112,10 +112,12 @@ filters), so very broad queries are approximate. A paper appears only after it h
 
 ## Ask endpoint (question answering)
 
-`POST /api/v1/past-papers/ask` requires a signed-in user (any role, no
-special permission) and uses the strict per-user rate limit policy
-`past-paper-ask` (5 requests per 5 minutes by default), because every call
-costs money.
+`POST /api/v1/past-papers/ask` requires a signed-in user with the
+`past_papers.ask` permission (seeded to the default User and Admin roles on
+every startup; Superuser has it implicitly) and uses the strict rate limit
+policy `past-paper-ask` (5 requests per 5 minutes per user by default),
+because every call costs money. Users signed in before the permission was
+seeded get it when their access token is next refreshed.
 
 ```json
 { "question": "What is kinetic energy?", "subject": "Physical Sciences", "year": 2024 }

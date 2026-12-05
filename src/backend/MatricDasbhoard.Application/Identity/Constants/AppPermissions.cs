@@ -29,11 +29,17 @@ public static class AppPermissions
         public const string Manage = "search_index.manage";
     }
 
-    /// <summary>Past paper catalog maintenance permissions.</summary>
+    /// <summary>Past paper catalog maintenance and question answering permissions.</summary>
     public static class PastPapers
     {
         /// <summary>Upload past paper files.</summary>
         public const string Manage = "past_papers.manage";
+
+        /// <summary>
+        /// Ask questions answered by the language model from past paper content (each call costs money).
+        /// Seeded to the default User and Admin roles on every startup; custom roles get it only when granted.
+        /// </summary>
+        public const string Ask = "past_papers.ask";
     }
 
     /// <summary>
