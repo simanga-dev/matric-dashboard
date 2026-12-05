@@ -19,8 +19,8 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// invalidates the cached catalog. Every rule enforced by the request validator is re-checked here, so the
 /// service is safe to call from any entry point. Existing objects are never overwritten: a fresh storage
 /// listing rejects case-insensitive duplicates early, and the write itself is a conditional create.
-/// After a successful upload, thumbnail generation is queued in the background; until it completes the
-/// thumbnail endpoint returns 404 and clients fall back gracefully.
+/// After a successful upload, thumbnail generation and text indexing are queued in the background; until they
+/// complete the thumbnail endpoint returns 404 and the paper is missing from content search.
 /// </summary>
 internal sealed class PastPaperAdminService(
     IFileStorageService fileStorageService,
@@ -28,6 +28,7 @@ internal sealed class PastPaperAdminService(
     IAuditService auditService,
     IUserContext userContext,
     IPastPaperThumbnailQueue thumbnailQueue,
+    IPastPaperIndexQueue indexQueue,
     TimeProvider timeProvider,
     ILogger<PastPaperAdminService> logger) : IPastPaperAdminService
 {
@@ -90,10 +91,11 @@ internal sealed class PastPaperAdminService(
             userContext.UserId, paper.Id, paper.Key, paper.SizeBytes);
 
         // The object is stored: from here on nothing may turn the request into a failure, and a client
-        // disconnect must not skip cache invalidation, the audit record, or the thumbnail job.
+        // disconnect must not skip cache invalidation, the audit record, or the background jobs.
         await InvalidateCatalogAsync();
         await AuditSafeAsync(AuditActions.PastPaperUpload, paper, reason: null);
         EnqueueThumbnailSafe(paper);
+        EnqueueIndexSafe(paper);
 
         return Result<PastPaperOutput>.Success(new PastPaperOutput(
             paper.Id, paper.Title, paper.Subject, paper.Year, paper.Session, paper.Grade, paper.PaperNumber,
@@ -230,6 +232,22 @@ internal sealed class PastPaperAdminService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to queue thumbnail generation for past paper '{PaperId}'", paper.Id);
+        }
+    }
+
+    /// <summary>
+    /// Queues text indexing for the stored paper. A failure only leaves the paper out of content search until
+    /// the hourly index backfill runs, so it is logged rather than surfaced.
+    /// </summary>
+    private void EnqueueIndexSafe(ParsedPastPaper paper)
+    {
+        try
+        {
+            indexQueue.Enqueue(paper.Key);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to queue text indexing for past paper '{PaperId}'", paper.Id);
         }
     }
 

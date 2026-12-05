@@ -27,6 +27,7 @@ public class PastPaperAdminServiceTests
     private readonly HybridCache _cache = Substitute.For<HybridCache>();
     private readonly IAuditService _audit = Substitute.For<IAuditService>();
     private readonly IPastPaperThumbnailQueue _thumbnailQueue = Substitute.For<IPastPaperThumbnailQueue>();
+    private readonly IPastPaperIndexQueue _indexQueue = Substitute.For<IPastPaperIndexQueue>();
     private readonly PastPaperAdminService _sut;
     private byte[]? _stored;
 
@@ -48,7 +49,7 @@ public class PastPaperAdminServiceTests
                 return Result.Success();
             });
 
-        _sut = new PastPaperAdminService(_storage, _cache, _audit, userContext, _thumbnailQueue, clock,
+        _sut = new PastPaperAdminService(_storage, _cache, _audit, userContext, _thumbnailQueue, _indexQueue, clock,
             NullLogger<PastPaperAdminService>.Instance);
     }
 
@@ -376,6 +377,28 @@ public class PastPaperAdminServiceTests
     }
 
     [Fact]
+    public async Task Upload_Success_QueuesTextIndexForStoredKey()
+    {
+        var result = await _sut.UploadAsync(Input(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        _indexQueue.Received(1).Enqueue(Nov2025Folder + "Mathematics/Mathematics P1 Eng Nov 2025.pdf");
+    }
+
+    [Fact]
+    public async Task Upload_IndexQueueThrows_StillSucceedsAndQueuesThumbnail()
+    {
+        _indexQueue.When(q => q.Enqueue(Arg.Any<string>()))
+            .Do(_ => throw new InvalidOperationException("job storage down"));
+
+        var result = await _sut.UploadAsync(Input(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        _thumbnailQueue.Received(1).Enqueue(Arg.Any<string>());
+        await AssertAudited(AuditActions.PastPaperUpload);
+    }
+
+    [Fact]
     public async Task Upload_ThumbnailQueueThrows_StillSucceedsAndAudits()
     {
         _thumbnailQueue.When(q => q.Enqueue(Arg.Any<string>()))
@@ -397,6 +420,7 @@ public class PastPaperAdminServiceTests
 
         Assert.Equal(ErrorType.Conflict, result.ErrorType);
         _thumbnailQueue.DidNotReceive().Enqueue(Arg.Any<string>());
+        _indexQueue.DidNotReceive().Enqueue(Arg.Any<string>());
     }
 
     [Fact]
@@ -410,6 +434,7 @@ public class PastPaperAdminServiceTests
 
         Assert.Equal(ErrorType.ServiceUnavailable, result.ErrorType);
         _thumbnailQueue.DidNotReceive().Enqueue(Arg.Any<string>());
+        _indexQueue.DidNotReceive().Enqueue(Arg.Any<string>());
     }
 
     private async Task AssertNotCreated() =>

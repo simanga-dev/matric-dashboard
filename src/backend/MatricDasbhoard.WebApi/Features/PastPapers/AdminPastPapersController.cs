@@ -21,8 +21,8 @@ public class AdminPastPapersController(IPastPaperAdminService pastPaperAdminServ
     /// <summary>
     /// Uploads a PDF past paper into the catalog. The file is stored under the session and subject
     /// folders derived from the form fields, and the cached catalog is invalidated so the paper is listed
-    /// immediately. Thumbnails are not generated server-side, so the thumbnail endpoint returns 404 for
-    /// the new paper.
+    /// immediately. Thumbnail generation and text indexing are queued in the background; until they
+    /// finish, the thumbnail endpoint returns 404 and the paper does not appear in content search.
     /// </summary>
     /// <param name="request">The multipart form: the PDF file, subject, year, session, and optional display name.</param>
     /// <returns>The created paper.</returns>
