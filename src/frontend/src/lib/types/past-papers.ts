@@ -109,28 +109,3 @@ export interface PastPaperSearchQuery {
 	pageNumber?: number;
 	pageSize?: number;
 }
-
-/** Body accepted by the ask endpoint. */
-export interface AskPastPapersInput {
-	question: string;
-	subject?: string;
-	year?: number;
-	session?: PastPaperSession;
-	grade?: number;
-	language?: PastPaperLanguage;
-	paperNumber?: number;
-	kind?: PastPaperKind;
-}
-
-/** A source the answer cites as `[index]`. */
-export interface PastPaperCitation {
-	index: number;
-	paper: PastPaper;
-	pageNumber: number;
-}
-
-/** An answer generated from past paper content, with its cited sources. */
-export interface PastPaperAnswer {
-	answer: string;
-	citations: PastPaperCitation[];
-}

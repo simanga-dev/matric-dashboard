@@ -1,8 +1,6 @@
 import { browserClient } from './client';
 import type {
-	AskPastPapersInput,
 	PastPaper,
-	PastPaperAnswer,
 	PastPaperFacets,
 	PastPaperSearchList,
 	PastPaperSearchQuery,
@@ -40,51 +38,6 @@ export async function searchPastPaperContent(
 	const { data, error } = await client.GET('/api/v1/past-papers/search', { params: { query } });
 	if (error || !data) throw new Error('Failed to search past papers');
 	return data;
-}
-
-/** Why an ask request failed, so the UI can show a specific message. */
-export type AskPastPapersFailure =
-	| 'forbidden'
-	| 'unauthorized'
-	| 'rateLimited'
-	| 'unavailable'
-	| 'invalid'
-	| 'failed';
-
-/** Outcome of {@link askPastPapers}. */
-export type AskPastPapersResult =
-	| { ok: true; answer: PastPaperAnswer }
-	| { ok: false; reason: AskPastPapersFailure };
-
-/** Asks a question answered from past paper content. Requires a signed-in user. */
-export async function askPastPapers(
-	input: AskPastPapersInput,
-	client: ApiClient = browserClient
-): Promise<AskPastPapersResult> {
-	try {
-		const { data, response } = await client.POST('/api/v1/past-papers/ask', { body: input });
-		if (data) return { ok: true, answer: data };
-		return { ok: false, reason: askFailureReason(response.status) };
-	} catch {
-		return { ok: false, reason: 'failed' };
-	}
-}
-
-function askFailureReason(status: number): AskPastPapersFailure {
-	switch (status) {
-		case 400:
-			return 'invalid';
-		case 401:
-			return 'unauthorized';
-		case 403:
-			return 'forbidden';
-		case 429:
-			return 'rateLimited';
-		case 503:
-			return 'unavailable';
-		default:
-			return 'failed';
-	}
 }
 
 /**

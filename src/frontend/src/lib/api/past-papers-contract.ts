@@ -1,6 +1,4 @@
 import type {
-	AskPastPapersInput,
-	PastPaperAnswer,
 	PastPaperFacets,
 	PastPaperList,
 	PastPaperQuery,
@@ -29,12 +27,6 @@ export interface PastPaperPaths {
 		get: {
 			parameters: { query: PastPaperSearchQuery };
 			responses: GetResponse<PastPaperSearchList>;
-		};
-	};
-	'/api/v1/past-papers/ask': {
-		post: {
-			requestBody: { content: { 'application/json': AskPastPapersInput } };
-			responses: GetResponse<PastPaperAnswer>;
 		};
 	};
 }

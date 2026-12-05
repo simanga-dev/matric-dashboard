@@ -181,6 +181,5 @@ describe('Permissions constant', () => {
 
 	it('exposes PastPapers permissions', () => {
 		expect(Permissions.PastPapers.Manage).toBe('past_papers.manage');
-		expect(Permissions.PastPapers.Ask).toBe('past_papers.ask');
 	});
 });

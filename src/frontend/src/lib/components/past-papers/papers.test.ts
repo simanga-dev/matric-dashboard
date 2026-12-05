@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	formatFileSize,
-	isPreviewable,
-	paperLabel,
-	parseAnswer,
-	parseSnippet,
-	subjectCategory
-} from './papers';
+import { formatFileSize, isPreviewable, paperLabel, parseSnippet, subjectCategory } from './papers';
 
 describe('past paper presentation', () => {
 	it('groups subjects into their card categories', () => {
@@ -55,21 +48,5 @@ describe('parseSnippet', () => {
 
 	it('returns plain text unchanged and keeps markup inert', () => {
 		expect(parseSnippet('<b>no match</b>')).toEqual([{ text: '<b>no match</b>', match: false }]);
-	});
-});
-
-describe('parseAnswer', () => {
-	it('turns known citation markers into references', () => {
-		expect(parseAnswer('Use F = ma [1] and [2].', new Set([1, 2]))).toEqual([
-			{ kind: 'text', text: 'Use F = ma ' },
-			{ kind: 'cite', index: 1 },
-			{ kind: 'text', text: ' and ' },
-			{ kind: 'cite', index: 2 },
-			{ kind: 'text', text: '.' }
-		]);
-	});
-
-	it('leaves unknown citation markers as text', () => {
-		expect(parseAnswer('See [7].', new Set([1]))).toEqual([{ kind: 'text', text: 'See [7].' }]);
 	});
 });

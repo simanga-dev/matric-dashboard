@@ -9,7 +9,6 @@
 	import * as m from '$lib/paraglide/messages';
 	import { pastPaperFileUrl } from '$lib/api/past-papers';
 	import {
-		AskPapersPanel,
 		ContentSearchResults,
 		PastPaperCard,
 		PaperPreviewDialog,
@@ -128,16 +127,6 @@
 		{ value: 'title', label: m.pastPapers_search_modeTitle },
 		{ value: 'content', label: m.pastPapers_search_modeContent }
 	];
-	// Filters the ask panel passes along so answers draw on the papers in view.
-	const askScope = $derived({
-		subject: filters.subject ?? undefined,
-		year: filters.year ?? undefined,
-		session: filters.session ?? undefined,
-		grade: filters.grade ?? undefined,
-		language: filters.language ?? undefined,
-		paperNumber: filters.paperNumber ?? undefined,
-		kind: filters.kind ?? undefined
-	});
 	const firstResult = $derived(results ? (results.pageNumber - 1) * results.pageSize + 1 : 0);
 	const lastResult = $derived(results ? firstResult + results.items.length - 1 : 0);
 
@@ -422,14 +411,6 @@
 	</div>
 
 	{#if contentMode}
-		<AskPapersPanel
-			signedIn={data.user !== null}
-			canAsk={hasPermission(data.user, Permissions.PastPapers.Ask)}
-			initialQuestion={filters.search}
-			scope={askScope}
-			onOpen={preview}
-		/>
-
 		{#if !isContentSearch(filters)}
 			<Card.Root>
 				<Card.Content class="flex flex-col items-center gap-2 py-10 text-center">

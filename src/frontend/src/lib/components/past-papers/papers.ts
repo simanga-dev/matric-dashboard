@@ -144,33 +144,3 @@ export function parseSnippet(snippet: string): SnippetSegment[] {
 	if (last < snippet.length) segments.push({ text: snippet.slice(last), match: false });
 	return segments;
 }
-
-/** A run of answer text, or a reference to citation `[index]`. */
-export type AnswerSegment = { kind: 'text'; text: string } | { kind: 'cite'; index: number };
-
-/**
- * Splits a generated answer into text and `[n]` citation markers. Markers
- * whose number is not in `known` stay as plain text so a hallucinated
- * reference never renders as a link.
- */
-export function parseAnswer(answer: string, known: ReadonlySet<number>): AnswerSegment[] {
-	const segments: AnswerSegment[] = [];
-	const pattern = /\[(\d{1,3})\]/g;
-	let buffer = '';
-	let last = 0;
-	for (const found of answer.matchAll(pattern)) {
-		const index = Number(found[1]);
-		buffer += answer.slice(last, found.index);
-		last = found.index + found[0].length;
-		if (known.has(index)) {
-			if (buffer) segments.push({ kind: 'text', text: buffer });
-			buffer = '';
-			segments.push({ kind: 'cite', index });
-		} else {
-			buffer += found[0];
-		}
-	}
-	buffer += answer.slice(last);
-	if (buffer) segments.push({ kind: 'text', text: buffer });
-	return segments;
-}

@@ -45,22 +45,5 @@
 	"pastPapers_content_download": "Stáhnout {title}",
 	"pastPapers_content_downloadShort": "Stáhnout",
 	"pastPapers_content_memo": "Otevřít řešení k {title}",
-	"pastPapers_content_memoShort": "Otevřít řešení",
-	"pastPapers_ask_title": "Zeptejte se testů",
-	"pastPapers_ask_description": "Získejte odpověď z testů odpovídajících filtrům, s odkazy na konkrétní strany.",
-	"pastPapers_ask_label": "Vaše otázka",
-	"pastPapers_ask_placeholder": "např. Jak se počítá moment síly?",
-	"pastPapers_ask_submit": "Zeptat se",
-	"pastPapers_ask_sources": "Zdroje",
-	"pastPapers_ask_openSource": "Otevřít zdroj: {source}",
-	"pastPapers_ask_disclaimer": "Odpovědi generuje AI z testů a mohou být chybné. Ověřte citované strany.",
-	"pastPapers_ask_signInPrompt": "Pro pokládání otázek se přihlaste.",
-	"pastPapers_ask_signIn": "Přihlásit se",
-	"pastPapers_ask_errorUnauthorized": "Vaše relace vypršela. Přihlaste se znovu.",
-	"pastPapers_ask_errorRateLimited": "Položili jste mnoho otázek v krátkém čase. Počkejte několik minut.",
-	"pastPapers_ask_errorUnavailable": "Odpovědi teď nejsou dostupné. Zkuste to později.",
-	"pastPapers_ask_errorInvalid": "Napište otázku o délce 5 až 500 znaků.",
-	"pastPapers_ask_errorFailed": "Při odpovídání se něco pokazilo. Zkuste to znovu.",
-	"pastPapers_ask_noPermission": "Váš účet nemá přístup k pokládání otázek. Požádejte správce o oprávnění.",
-	"pastPapers_ask_errorForbidden": "Zatím nemůžete pokládat otázky. Potvrďte svou e-mailovou adresu nebo požádejte správce o přístup."
+	"pastPapers_content_memoShort": "Otevřít řešení"
 }
