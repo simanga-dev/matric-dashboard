@@ -254,6 +254,19 @@ public sealed class PastPaperIndexServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Backfill_EmptyListingWithIndexedPapers_KeepsTheIndex()
+    {
+        await _sut.IndexAsync(PaperKey, force: false, CancellationToken.None);
+        StorageLists();
+
+        var result = await _sut.BackfillAsync(batchSize: 10, CancellationToken.None);
+
+        Assert.Equal(0, result.Value.Removed);
+        Assert.NotNull(await StateAsync());
+        Assert.NotEmpty(await _db.PastPaperChunks.ToListAsync());
+    }
+
+    [Fact]
     public async Task Backfill_ListingFails_ReturnsServiceUnavailable()
     {
         _storage.ListAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())

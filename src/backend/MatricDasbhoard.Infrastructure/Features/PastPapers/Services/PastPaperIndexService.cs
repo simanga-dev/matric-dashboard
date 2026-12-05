@@ -94,7 +94,15 @@ internal sealed class PastPaperIndexService(
 
         var gone = states.Keys.Where(id => !papers.ContainsKey(id)).ToList();
         var removed = 0;
-        if (gone.Count > 0)
+        if (papers.Count == 0 && states.Count > 0)
+        {
+            // An empty listing next to a populated index is far more likely a wrong bucket, prefix, or credentials
+            // than every paper being deleted, so the index is kept.
+            logger.LogWarning(
+                "Text index backfill: storage listed no papers but {Count} papers are indexed; skipping removal",
+                states.Count);
+        }
+        else if (gone.Count > 0)
         {
             var removal = await repository.RemoveAsync(gone, cancellationToken);
             if (removal.IsSuccess)
