@@ -19,7 +19,10 @@ public class S3FileStorageServiceCreateTests
     {
         var options = Options.Create(new FileStorageOptions
         {
-            Endpoint = "http://storage.test", AccessKey = "a", SecretKey = "s", BucketName = "bucket"
+            Endpoint = "http://storage.test",
+            AccessKey = "a",
+            SecretKey = "s",
+            BucketName = "bucket"
         });
         _sut = new S3FileStorageService(_s3, options, NullLogger<S3FileStorageService>.Instance);
     }
@@ -28,7 +31,8 @@ public class S3FileStorageServiceCreateTests
         _s3.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns<PutObjectResponse>(_ => throw new AmazonS3Exception("rejected")
             {
-                StatusCode = status, ErrorCode = errorCode
+                StatusCode = status,
+                ErrorCode = errorCode
             });
 
     [Fact]

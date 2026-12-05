@@ -142,9 +142,11 @@ describe('subject detail page', () => {
 		);
 	});
 
-	it('drills from a province row into that province, keeping the year', async () => {
+	it('drills from a province slice into that province, keeping the year', async () => {
 		const target = await render({ scope: { province: null, district: null, year: 2024 } });
-		target.querySelector<HTMLElement>('[data-region-row="GAUTENG"]')?.click();
+		target
+			.querySelector('[data-region-slice="GAUTENG"]')
+			?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
 		expect(goto).toHaveBeenCalledWith('/subjects/mathematics?province=GAUTENG&year=2024', {
 			noScroll: true,
@@ -152,7 +154,7 @@ describe('subject detail page', () => {
 		});
 	});
 
-	it('shows district rows once a province is selected', async () => {
+	it('shows district slices once a province is selected', async () => {
 		const target = await render({
 			scope: { province: 'GAUTENG', district: null, year: null },
 			detail: detail({
@@ -171,7 +173,9 @@ describe('subject detail page', () => {
 			})
 		});
 		expect(target.textContent).toContain('By district');
-		target.querySelector<HTMLElement>('[data-region-row="TSHWANE SOUTH"]')?.click();
+		target
+			.querySelector('[data-region-slice="TSHWANE SOUTH"]')
+			?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
 		expect(goto).toHaveBeenCalledWith(
 			'/subjects/mathematics?province=GAUTENG&district=TSHWANE+SOUTH',

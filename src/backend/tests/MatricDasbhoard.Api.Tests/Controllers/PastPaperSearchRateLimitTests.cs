@@ -58,7 +58,9 @@ public class PastPaperSearchRateLimitTests : IClassFixture<CustomWebApplicationF
     {
         using var shared = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 2, Window = TimeSpan.FromDays(1), QueueLimit = 0
+            PermitLimit = 2,
+            Window = TimeSpan.FromDays(1),
+            QueueLimit = 0
         });
         var wrapper = new SharedRateLimiter(shared);
         using (wrapper.AttemptAcquire())

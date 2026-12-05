@@ -21,13 +21,13 @@ public class UploadPastPaperRequestValidatorTests
     private static UploadPastPaperRequest Valid(
         IFormFile? file = null, string subject = "Mathematics", int year = 2025,
         PastPaperSession session = PastPaperSession.November, string? fileName = null) => new()
-    {
-        File = file ?? File(PdfBytes),
-        Subject = subject,
-        Year = year,
-        Session = session,
-        FileName = fileName
-    };
+        {
+            File = file ?? File(PdfBytes),
+            Subject = subject,
+            Year = year,
+            Session = session,
+            FileName = fileName
+        };
 
     [Fact]
     public async Task ValidRequest_ShouldPass() =>

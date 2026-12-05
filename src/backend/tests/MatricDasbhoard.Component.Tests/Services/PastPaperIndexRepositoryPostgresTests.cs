@@ -95,7 +95,8 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
         await repository.SaveIndexedAsync(id, key, Now, 1, chunks, Now, CancellationToken.None);
         var impatient = new PastPaperIndexRepository(db,
             NullLogger<BaseEntityRepository<Domain.Entities.PastPaperIndexState>>.Instance,
-            NullLogger<PastPaperIndexRepository>.Instance) { StatementTimeoutMilliseconds = 1 };
+            NullLogger<PastPaperIndexRepository>.Instance)
+        { StatementTimeoutMilliseconds = 1 };
 
         var timedOut = await impatient.SearchAsync("slowpoke tardigrade", PastPaperTextQueryMode.AnyTerm, null, 500, CancellationToken.None);
         var normal = await repository.SearchAsync("tardigrade", PastPaperTextQueryMode.AllTerms, null, 5, CancellationToken.None);

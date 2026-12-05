@@ -525,7 +525,9 @@
 						</Button>
 					{:else}
 						<p class="text-sm font-medium">No papers match your filters</p>
-						<p class="text-xs text-muted-foreground">Try a different search or change the filters.</p>
+						<p class="text-xs text-muted-foreground">
+							Try a different search or change the filters.
+						</p>
 						<Button variant="outline" size="sm" class="mt-2" onclick={resetFilters}>
 							<X class="size-3.5" />
 							Reset filters

@@ -20,7 +20,10 @@ public class S3FileStorageServiceListTests
     {
         var options = Options.Create(new FileStorageOptions
         {
-            Endpoint = "http://storage.test", AccessKey = "a", SecretKey = "s", BucketName = "bucket"
+            Endpoint = "http://storage.test",
+            AccessKey = "a",
+            SecretKey = "s",
+            BucketName = "bucket"
         });
         _sut = new S3FileStorageService(_s3, options, NullLogger<S3FileStorageService>.Instance);
     }
