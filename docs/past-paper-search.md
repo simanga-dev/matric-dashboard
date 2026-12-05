@@ -115,8 +115,11 @@ filters), so very broad queries are approximate. A paper appears only after it h
 `POST /api/v1/past-papers/ask` requires a signed-in user with the
 `past_papers.ask` permission (seeded to the default User and Admin roles on
 every startup; Superuser has it implicitly) and uses the strict rate limit
-policy `past-paper-ask` (5 requests per 5 minutes per user by default),
-because every call costs money. Users signed in before the permission was
+policy `past-paper-ask`, because every call costs money. It chains a
+per-user fixed window (5 requests per 5 minutes), a per-user concurrency
+limit (1 in flight, `ConcurrentRequestLimit`), and a global ceiling shared
+by all users (`GlobalPermitsPerDay`, default 500 per rolling day, per API
+instance, reset when the process restarts). Users signed in before the permission was
 seeded get it when their access token is next refreshed.
 
 ```json

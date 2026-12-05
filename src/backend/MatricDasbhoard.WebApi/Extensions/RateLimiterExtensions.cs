@@ -46,7 +46,7 @@ internal static class RateLimiterExtensions
             AddPastPaperFilesPolicy(opt, rateLimitOptions.PastPaperFiles);
             AddPastPaperUploadsPolicy(opt, rateLimitOptions.PastPaperUploads);
             AddIpPolicy(opt, RateLimitPolicies.PastPaperSearch, rateLimitOptions.PastPaperSearch);
-            AddUserPolicy(opt, RateLimitPolicies.PastPaperAsk, rateLimitOptions.PastPaperAsk);
+            AddPastPaperAskPolicy(opt, rateLimitOptions.PastPaperAsk);
         });
 
         return services;
@@ -211,6 +211,45 @@ internal static class RateLimiterExtensions
                     QueueLimit = 0,
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst
                 })));
+        });
+    }
+
+    /// <summary>
+    /// Adds the past paper question policy: per user (falling back to client IP address), a fixed window chained
+    /// with a concurrency limit, then a global one-day ceiling shared by every partition. The global limiter is
+    /// last so a request rejected by a user's own limits never spends a global permit.
+    /// </summary>
+    private static void AddPastPaperAskPolicy(RateLimiterOptions options,
+        RateLimitingOptions.PastPaperAskLimitOptions policyOptions)
+    {
+        var global = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = policyOptions.GlobalPermitsPerDay,
+            Window = TimeSpan.FromDays(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+
+        options.AddPolicy(RateLimitPolicies.PastPaperAsk, context =>
+        {
+            var partitionKey = context.User.Identity?.Name
+                               ?? context.Connection.RemoteIpAddress?.ToString();
+
+            if (partitionKey is null)
+            {
+                WarnAnonymousFallback(context);
+                partitionKey = "anonymous";
+            }
+
+            return RateLimitPartition.Get(partitionKey, _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(CreateFixedWindowOptions(policyOptions)),
+                new ConcurrencyLimiter(new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = policyOptions.ConcurrentRequestLimit,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                }),
+                new SharedRateLimiter(global)));
         });
     }
 

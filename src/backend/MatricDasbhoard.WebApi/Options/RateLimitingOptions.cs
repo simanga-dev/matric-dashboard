@@ -290,12 +290,26 @@ public sealed class RateLimitingOptions
     }
 
     /// <summary>
-    /// Configuration options for the past paper question answering rate limiter, partitioned by authenticated
-    /// user. Every request calls a paid language model, so the limit is strict.
-    /// Defaults to 5 requests per 5 minutes with no queuing.
+    /// Configuration options for the past paper question answering rate limiter. Every request calls a paid
+    /// language model, so three limits are chained: a per-user fixed window, a per-user concurrency limit, and a
+    /// global ceiling shared by all users over a rolling one-day window (per API instance; it restarts with the
+    /// process). Defaults: 5 requests per 5 minutes per user, 1 concurrent request per user, 500 per day in total.
     /// </summary>
     public sealed class PastPaperAskLimitOptions : FixedWindowPolicyOptions
     {
+        /// <summary>
+        /// Gets or sets the most questions answered across all users per one-day window. Requests beyond it are
+        /// rejected with 429 until the window resets, bounding the daily language model spend.
+        /// </summary>
+        [Range(1, 1_000_000)]
+        public int GlobalPermitsPerDay { get; [UsedImplicitly] init; } = 500;
+
+        /// <summary>
+        /// Gets or sets how many questions a single user may have in flight at once.
+        /// </summary>
+        [Range(1, 10)]
+        public int ConcurrentRequestLimit { get; [UsedImplicitly] init; } = 1;
+
         /// <summary>
         /// Initializes default values for the past paper question answering rate limiter.
         /// </summary>
