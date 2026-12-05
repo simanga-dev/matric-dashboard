@@ -36,4 +36,9 @@ public static class RateLimitPolicies
     /// partitioned by authenticated user.
     /// </summary>
     public const string PastPaperUploads = "past-paper-uploads";
+
+    /// <summary>
+    /// Limit for public past paper content search, partitioned by IP address.
+    /// </summary>
+    public const string PastPaperSearch = "past-paper-search";
 }

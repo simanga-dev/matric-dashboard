@@ -60,3 +60,45 @@ Both need `JobScheduling:Enabled=true`.
   30 PDFs that are missing or changed. A fresh deployment with about 200
   papers is fully indexed within a few hours; trigger the job from the admin
   jobs page to speed this up.
+
+## Search endpoint
+
+`GET /api/v1/past-papers/search` (public, rate limit policy
+`past-paper-search`, 30 requests per minute per IP by default).
+
+| Parameter | Notes |
+| --- | --- |
+| `q` | Required, 2-200 characters. Web search syntax: `"quoted phrase"`, `or`, `-excluded`. |
+| `subject`, `year`, `session`, `grade`, `language`, `paperNumber`, `kind` | Optional, same meaning and rules as the list endpoint. |
+| `pageNumber`, `pageSize` | Papers per page, default 10, maximum 50. |
+
+The query runs with `websearch_to_tsquery('english', q)` first. When that
+matches nothing and the query has two or more terms (and no quoted phrase),
+it runs again with every term OR-ed, so natural-language questions still
+find text. Matches are ranked with `ts_rank_cd`. The query text is always a
+bound parameter.
+
+Papers are not in the database, so the 500 best-ranked chunks are joined
+with the cached catalog in memory: chunks of papers no longer in the
+catalog or failing the filters are dropped, the rest are grouped by paper
+(best paper first) with up to three distinct pages per paper. Snippets come
+from `ts_headline` and are computed only for the returned page. Matched
+words are wrapped in `<<` and `>>`; chunk text never contains those
+markers. Snippets are plain text and must be rendered as text, never HTML.
+
+```json
+{
+  "items": [
+    {
+      "paper": { "id": "...", "title": "...", "subject": "...", "...": "same shape as the list endpoint" },
+      "hits": [{ "pageNumber": 3, "snippet": "... the <<kinetic>> <<energy>> of ..." }],
+      "score": 0.42
+    }
+  ],
+  "totalCount": 12, "pageNumber": 1, "pageSize": 10,
+  "totalPages": 2, "hasPreviousPage": false, "hasNextPage": true
+}
+```
+
+`totalCount` counts papers among the best 500 chunk matches, so very broad
+queries are approximate. A paper appears only after it has been indexed.

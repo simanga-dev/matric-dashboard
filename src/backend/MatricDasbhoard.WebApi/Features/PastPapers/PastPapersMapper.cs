@@ -2,6 +2,7 @@ using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.GetFacets;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.ListPastPapers;
+using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.SearchPastPapers;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.UploadPastPaper;
 
 namespace MatricDasbhoard.WebApi.Features.PastPapers;
@@ -26,6 +27,36 @@ internal static class PastPapersMapper
         Sort: request.Sort,
         PageNumber: request.PageNumber,
         PageSize: request.PageSize);
+
+    /// <summary>
+    /// Maps a content search request to the application input.
+    /// </summary>
+    public static SearchPastPapersInput ToInput(this SearchPastPapersRequest request) => new(
+        Query: request.Q,
+        Filter: new PastPaperFilterInput(request.Subject, request.Year, request.Session, request.Grade,
+            request.Language, request.PaperNumber, request.Kind),
+        PageNumber: request.PageNumber,
+        PageSize: request.PageSize);
+
+    /// <summary>
+    /// Maps a page of search results to the paginated response.
+    /// </summary>
+    public static SearchPastPapersResponse ToResponse(this PastPaperSearchOutput output) => new()
+    {
+        Items = output.Items.Select(i => new PastPaperSearchResultResponse
+        {
+            Paper = i.Paper.ToResponse(),
+            Hits = i.Hits.Select(h => new PastPaperSearchHitResponse
+            {
+                PageNumber = h.PageNumber,
+                Snippet = h.Snippet
+            }).ToList(),
+            Score = i.Score
+        }).ToList(),
+        TotalCount = output.TotalCount,
+        PageNumber = output.PageNumber,
+        PageSize = output.PageSize
+    };
 
     /// <summary>
     /// Maps a validated upload request to the application input. The caller owns and disposes

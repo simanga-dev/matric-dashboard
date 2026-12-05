@@ -21,7 +21,7 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 internal sealed class PastPaperService(
     IFileStorageService fileStorageService,
     HybridCache hybridCache,
-    ILogger<PastPaperService> logger) : IPastPaperService
+    ILogger<PastPaperService> logger) : IPastPaperService, IPastPaperCatalogSource
 {
     private static readonly HybridCacheEntryOptions CatalogCacheOptions = new()
     {
@@ -219,11 +219,12 @@ internal sealed class PastPaperService(
             LastModified: entry.LastModified);
     }
 
-    /// <summary>
-    /// Returns the cached catalog, building it on a miss. Storage failures and empty listings are
-    /// re-cached with a short expiry so they recover quickly without hammering storage.
-    /// </summary>
-    private async Task<PastPaperCatalog> GetCatalogAsync(CancellationToken cancellationToken)
+    /// <inheritdoc />
+    /// <remarks>
+    /// Storage failures and empty listings are re-cached with a short expiry so they recover quickly without
+    /// hammering storage.
+    /// </remarks>
+    public async Task<PastPaperCatalog> GetCatalogAsync(CancellationToken cancellationToken)
     {
         var builtHere = false;
         var catalog = await hybridCache.GetOrCreateAsync(
@@ -297,43 +298,9 @@ internal sealed class PastPaperService(
 
     private static IEnumerable<PastPaperOutput> Filter(IEnumerable<PastPaperOutput> papers, ListPastPapersInput input)
     {
-        if (!string.IsNullOrWhiteSpace(input.Subject))
-        {
-            var subject = input.Subject.Trim();
-            papers = papers.Where(p => string.Equals(p.Subject, subject, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (input.Year is { } year)
-        {
-            papers = papers.Where(p => p.Year == year);
-        }
-
-        if (input.Session is { } session)
-        {
-            papers = papers.Where(p => p.Session == session);
-        }
-
-        if (input.Grade is { } grade)
-        {
-            papers = papers.Where(p => p.Grade == grade);
-        }
-
-        if (input.Language is { } language)
-        {
-            papers = language == PastPaperLanguage.EnglishAndAfrikaans
-                ? papers.Where(p => p.Language == PastPaperLanguage.EnglishAndAfrikaans)
-                : papers.Where(p => p.Language == language || p.Language == PastPaperLanguage.EnglishAndAfrikaans);
-        }
-
-        if (input.PaperNumber is { } paperNumber)
-        {
-            papers = papers.Where(p => p.PaperNumber == paperNumber);
-        }
-
-        if (input.Kind is { } kind)
-        {
-            papers = papers.Where(p => p.Kind == kind);
-        }
+        var filter = new PastPaperFilterInput(
+            input.Subject, input.Year, input.Session, input.Grade, input.Language, input.PaperNumber, input.Kind);
+        papers = papers.Where(filter.Matches);
 
         if (!string.IsNullOrWhiteSpace(input.Search))
         {

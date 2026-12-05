@@ -23,7 +23,10 @@ public static class ServiceCollectionExtensions
         /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddPastPaperServices()
         {
-            services.AddScoped<IPastPaperService, PastPaperService>();
+            services.AddScoped<PastPaperService>();
+            services.AddScoped<IPastPaperService>(sp => sp.GetRequiredService<PastPaperService>());
+            services.AddScoped<IPastPaperCatalogSource>(sp => sp.GetRequiredService<PastPaperService>());
+            services.AddScoped<IPastPaperSearchService, PastPaperSearchService>();
             services.AddScoped<IPastPaperAdminService, PastPaperAdminService>();
             services.AddScoped<IPastPaperThumbnailService, PastPaperThumbnailService>();
             services.AddScoped<IPastPaperIndexRepository, PastPaperIndexRepository>();

@@ -77,6 +77,16 @@ internal record PastPaperListContract(List<PastPaperContract> Items, int TotalCo
 internal record PastPaperFacetsContract(List<string> Subjects, List<int> Years, List<string> Sessions,
     List<string> Languages, List<int> Grades, List<string> Kinds, List<int> PaperNumbers);
 
+/// <summary>Frozen past paper content search hit contract.</summary>
+internal record PastPaperSearchHitContract(int PageNumber, string Snippet);
+
+/// <summary>Frozen past paper content search result contract.</summary>
+internal record PastPaperSearchResultContract(PastPaperContract Paper, List<PastPaperSearchHitContract> Hits, double Score);
+
+/// <summary>Frozen paginated past paper content search contract.</summary>
+internal record PastPaperSearchContract(List<PastPaperSearchResultContract> Items, int TotalCount, int PageNumber,
+    int PageSize, int TotalPages, bool HasPreviousPage, bool HasNextPage);
+
 // Auth
 internal record AuthTokensResponse(string AccessToken, string RefreshToken, bool RequiresTwoFactor, string? ChallengeToken);
 internal record TwoFactorSetupContract(string SharedKey, string AuthenticatorUri);

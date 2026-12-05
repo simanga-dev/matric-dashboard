@@ -45,6 +45,7 @@ internal static class RateLimiterExtensions
             AddUserPolicy(opt, RateLimitPolicies.AdminMutations, rateLimitOptions.AdminMutations);
             AddPastPaperFilesPolicy(opt, rateLimitOptions.PastPaperFiles);
             AddPastPaperUploadsPolicy(opt, rateLimitOptions.PastPaperUploads);
+            AddIpPolicy(opt, RateLimitPolicies.PastPaperSearch, rateLimitOptions.PastPaperSearch);
         });
 
         return services;

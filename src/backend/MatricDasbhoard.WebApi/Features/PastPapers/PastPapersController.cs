@@ -2,6 +2,7 @@ using MatricDasbhoard.Application.Features.PastPapers;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.GetFacets;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.ListPastPapers;
+using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.SearchPastPapers;
 using MatricDasbhoard.WebApi.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,9 @@ namespace MatricDasbhoard.WebApi.Features.PastPapers;
 [Route("api/v1/past-papers")]
 [Tags("PastPapers")]
 [AllowAnonymous]
-public class PastPapersController(IPastPaperService pastPaperService) : ControllerBase
+public class PastPapersController(
+    IPastPaperService pastPaperService,
+    IPastPaperSearchService pastPaperSearchService) : ControllerBase
 {
     /// <summary>
     /// Clients and shared caches may reuse a paper file for one day; published papers do not change.
@@ -42,6 +45,35 @@ public class PastPapersController(IPastPaperService pastPaperService) : Controll
         CancellationToken cancellationToken)
     {
         var result = await pastPaperService.ListAsync(request.ToInput(), cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return ProblemFactory.Create(result.Error, result.ErrorType);
+        }
+
+        return Ok(result.Value.ToResponse());
+    }
+
+    /// <summary>
+    /// Searches the text of past papers. Results are grouped by paper, best match first, with up to three
+    /// matching pages per paper and a plain-text snippet per page (matched words wrapped in "&lt;&lt;" and "&gt;&gt;";
+    /// render as text, never HTML). Papers are found once their text has been indexed in the background.
+    /// </summary>
+    /// <param name="request">The query, optional catalog filters, and pagination parameters.</param>
+    /// <response code="200">Returns a page of matching papers.</response>
+    /// <response code="400">If the query is missing, shorter than 2 or longer than 200 characters, or a filter is invalid.</response>
+    /// <response code="429">If the caller exceeds the search rate limit.</response>
+    /// <response code="503">If the catalog or the search index is unavailable.</response>
+    [HttpGet("search")]
+    [EnableRateLimiting(RateLimitPolicies.PastPaperSearch)]
+    [ProducesResponseType(typeof(SearchPastPapersResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<SearchPastPapersResponse>> Search(
+        [FromQuery] SearchPastPapersRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await pastPaperSearchService.SearchAsync(request.ToInput(), cancellationToken);
         if (!result.IsSuccess)
         {
             return ProblemFactory.Create(result.Error, result.ErrorType);

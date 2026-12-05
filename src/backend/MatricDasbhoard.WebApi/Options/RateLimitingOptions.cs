@@ -73,6 +73,14 @@ public sealed class RateLimitingOptions
     public PastPaperUploadsLimitOptions PastPaperUploads { get; init; } = new();
 
     /// <summary>
+    /// Gets or sets the past paper content search rate limiter configuration.
+    /// Applies a fixed-window limit to public full-text search, partitioned by IP address.
+    /// </summary>
+    [Required]
+    [ValidateObjectMembers]
+    public PastPaperSearchLimitOptions PastPaperSearch { get; init; } = new();
+
+    /// <summary>
     /// Base configuration for a fixed-window rate limit policy.
     /// Provides shared properties for permit limit, time window, queue behavior, and processing order.
     /// </summary>
@@ -250,6 +258,24 @@ public sealed class RateLimitingOptions
         public PastPaperUploadsLimitOptions()
         {
             PermitLimit = 10;
+            Window = TimeSpan.FromMinutes(1);
+            QueueLimit = 0;
+        }
+    }
+
+    /// <summary>
+    /// Configuration options for the public past paper content search rate limiter, partitioned by IP address.
+    /// Each search runs full-text queries against the database, so it is stricter than the global limit.
+    /// Defaults to 30 requests per 1 minute with no queuing.
+    /// </summary>
+    public sealed class PastPaperSearchLimitOptions : FixedWindowPolicyOptions
+    {
+        /// <summary>
+        /// Initializes default values for the past paper search rate limiter.
+        /// </summary>
+        public PastPaperSearchLimitOptions()
+        {
+            PermitLimit = 30;
             Window = TimeSpan.FromMinutes(1);
             QueueLimit = 0;
         }
