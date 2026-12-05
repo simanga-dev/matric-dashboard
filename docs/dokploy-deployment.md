@@ -31,7 +31,7 @@ Redeploy both containers after network changes. Remove any stale Dokploy overrid
 - [ ] Create the MinIO bucket and migrate existing objects. This Compose file does not create buckets or change their access policy. Use the S3 API endpoint, not the MinIO console.
 - [ ] Set production Turnstile keys for your domain.
 - [ ] Set stable JWT and external-provider encryption keys. Preserve existing keys when migrating encrypted provider configuration.
-- [ ] Optional: set `DEEPSEEK_API_KEY` to enable `POST /api/v1/past-papers/ask`. Left empty, the ask endpoint returns 503 and content search still works. Past paper text is indexed by an hourly background job (30 papers per run); trigger the `past-paper-index-backfill` job from the admin jobs page to index faster after the first deploy.
+- [ ] Past paper text is indexed by an hourly background job (30 papers per run); trigger the `past-paper-index-backfill` job from the admin jobs page to index faster after the first deploy.
 - [ ] Configure persistent volumes and backups on each external service.
 - [ ] Rotate any credentials previously shared in chat.
 

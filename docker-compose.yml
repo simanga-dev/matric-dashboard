@@ -116,7 +116,6 @@ services:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?MEILI_MASTER_KEY is required}
       GeoServer__Enabled: "true"
       GeoServer__BaseUrl: ${GEOSERVER_BASE_URL:-http://geoserver:8080/geoserver}
-      DeepSeek__ApiKey: ${DEEPSEEK_API_KEY:-}
       ASPNETCORE_URLS: http://+:8080
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
     depends_on:
