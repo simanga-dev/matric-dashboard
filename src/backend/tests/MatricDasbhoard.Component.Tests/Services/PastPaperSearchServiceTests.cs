@@ -123,11 +123,9 @@ public class PastPaperSearchServiceTests
     public async Task Search_FilterMatchingNoCatalogPaper_ReturnsEmptyWithoutQuerying()
     {
         var result = await _sut.SearchAsync(Input(filter: new PastPaperFilterInput(Year: 2001)), CancellationToken.None);
-        var sources = await _sut.RetrieveSourcesAsync("energy", new PastPaperFilterInput(Year: 2001), 8, CancellationToken.None);
 
         Assert.Empty(result.Value.Items);
         Assert.Equal(0, result.Value.TotalCount);
-        Assert.Empty(sources.Value);
         await _repository.DidNotReceive().SearchAsync(Arg.Any<string>(), Arg.Any<PastPaperTextQueryMode>(),
             Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
@@ -192,50 +190,19 @@ public class PastPaperSearchServiceTests
     }
 
     [Fact]
-    public async Task Retrieve_ReturnsContentInRankOrderUpToLimit()
-    {
-        var first = Match(Physics, 3, 0.9);
-        var second = Match(Maths, 2, 0.8);
-        Returns(PastPaperTextQueryMode.AllTerms, first, second, Match(Biology, 1, 0.1));
-        _repository.GetContentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => Result<IReadOnlyDictionary<Guid, string>>.Success(
-                call.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, id => $"text {id}")));
-
-        var result = await _sut.RetrieveSourcesAsync("energy", new PastPaperFilterInput(), 2, CancellationToken.None);
-
-        Assert.Equal([(Physics.Id, 3), (Maths.Id, 2)], result.Value.Select(s => (s.Paper.Id, s.PageNumber)));
-        Assert.Equal($"text {first.ChunkId}", result.Value[0].Content);
-    }
-
-    [Fact]
-    public async Task SearchAndRetrieve_SendAtMostTwelveTermsToTheDatabase()
+    public async Task Search_SendsAtMostTwelveTermsToTheDatabase()
     {
         Returns(PastPaperTextQueryMode.AllTerms, Match(Maths, 1, 0.8));
         var longText = string.Join(' ', Enumerable.Range(1, 40).Select(i => $"term{i}"));
         var expected = string.Join(' ', Enumerable.Range(1, 12).Select(i => $"term{i}"));
-        _repository.GetContentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(Result<IReadOnlyDictionary<Guid, string>>.Success(new Dictionary<Guid, string>()));
 
         await _sut.SearchAsync(Input(longText), CancellationToken.None);
-        await _sut.RetrieveSourcesAsync(longText, new PastPaperFilterInput(), 8, CancellationToken.None);
 
-        await _repository.Received(2).SearchAsync(expected, PastPaperTextQueryMode.AllTerms,
+        await _repository.Received(1).SearchAsync(expected, PastPaperTextQueryMode.AllTerms,
             Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
         await _repository.Received(1).GetSnippetsAsync(expected, Arg.Any<PastPaperTextQueryMode>(),
             Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
         await _repository.DidNotReceive().SearchAsync(longText, Arg.Any<PastPaperTextQueryMode>(),
             Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Retrieve_NoMatches_ReturnsEmptyWithoutReadingContent()
-    {
-        Returns(PastPaperTextQueryMode.AllTerms);
-        Returns(PastPaperTextQueryMode.AnyTerm);
-
-        var result = await _sut.RetrieveSourcesAsync("nothing here", new PastPaperFilterInput(), 8, CancellationToken.None);
-
-        Assert.Empty(result.Value);
-        await _repository.DidNotReceive().GetContentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 }

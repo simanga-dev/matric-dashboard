@@ -56,9 +56,6 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
         Assert.True(snippets.IsSuccess, snippets.Error);
         Assert.Contains("<<Zygomorphic>>", snippets.Value[strict.Value[0].ChunkId], StringComparison.Ordinal);
         Assert.DoesNotContain("<b>", snippets.Value[strict.Value[0].ChunkId], StringComparison.Ordinal);
-
-        var contents = await repository.GetContentsAsync([strict.Value[1].ChunkId], CancellationToken.None);
-        Assert.StartsWith("Zygomorphic flowers", contents.Value[strict.Value[1].ChunkId], StringComparison.Ordinal);
     }
 
     [PostgisFact]

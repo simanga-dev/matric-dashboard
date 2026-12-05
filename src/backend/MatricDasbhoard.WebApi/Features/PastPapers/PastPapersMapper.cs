@@ -1,6 +1,5 @@
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos;
-using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.AskPastPapers;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.GetFacets;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.ListPastPapers;
 using MatricDasbhoard.WebApi.Features.PastPapers.Dtos.SearchPastPapers;
@@ -57,28 +56,6 @@ internal static class PastPapersMapper
         TotalCount = output.TotalCount,
         PageNumber = output.PageNumber,
         PageSize = output.PageSize
-    };
-
-    /// <summary>
-    /// Maps a question request to the application input.
-    /// </summary>
-    public static AskPastPapersInput ToInput(this AskPastPapersRequest request) => new(
-        Question: request.Question,
-        Filter: new PastPaperFilterInput(request.Subject, request.Year, request.Session, request.Grade,
-            request.Language, request.PaperNumber, request.Kind));
-
-    /// <summary>
-    /// Maps a generated answer to the response.
-    /// </summary>
-    public static AskPastPapersResponse ToResponse(this PastPaperAnswerOutput output) => new()
-    {
-        Answer = output.Answer,
-        Citations = output.Citations.Select(c => new PastPaperCitationResponse
-        {
-            Index = c.Index,
-            Paper = c.Paper.ToResponse(),
-            PageNumber = c.PageNumber
-        }).ToList()
     };
 
     /// <summary>

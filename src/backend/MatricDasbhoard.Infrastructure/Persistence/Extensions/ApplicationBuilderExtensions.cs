@@ -87,21 +87,15 @@ public static class ApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Seeds the default permission claims for the User and Admin roles.
+    /// Seeds the default permission claims for the Admin role.
     /// Idempotent - skips permissions that already exist as role claims. Runs on every startup, so a seeded
-    /// permission removed from one of these roles is added back on the next start; to withhold it permanently,
-    /// remove it from the lists below.
+    /// permission removed from the role is added back on the next start; to withhold it permanently,
+    /// remove it from the list below.
     /// Superuser is not seeded because it has implicit all permissions.
     /// </summary>
     private static async Task SeedRolePermissionsAsync(IServiceProvider serviceProvider)
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
-
-        // Every signed-in user may ask past paper questions (rate limited per user and globally).
-        var userPermissions = new[]
-        {
-            AppPermissions.PastPapers.Ask
-        };
 
         // Admin gets user management, role viewing, index maintenance, and past paper uploads by default.
         // Roles.Manage is deliberately excluded - only Superuser can create/edit/delete roles.
@@ -113,11 +107,9 @@ public static class ApplicationBuilderExtensions
             AppPermissions.Users.AssignRoles,
             AppPermissions.Roles.View,
             AppPermissions.SearchIndex.Manage,
-            AppPermissions.PastPapers.Manage,
-            AppPermissions.PastPapers.Ask
+            AppPermissions.PastPapers.Manage
         };
 
-        await SeedPermissionsAsync(roleManager, AppRoles.User, userPermissions);
         await SeedPermissionsAsync(roleManager, AppRoles.Admin, adminPermissions);
     }
 

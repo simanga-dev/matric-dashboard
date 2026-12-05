@@ -16,7 +16,7 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Services;
 /// results without querying). Matches for papers that have since left the catalog are dropped in memory, the
 /// rest are grouped by paper in rank order, and snippets are computed only for the hits on the requested page.
 /// Very broad queries count papers among the best candidates rather than across every matching chunk.
-/// Queries and questions are cut to <see cref="PastPaperSearchQuery.MaxTerms"/> terms before they reach the
+/// Queries are cut to <see cref="PastPaperSearchQuery.MaxTerms"/> terms before they reach the
 /// database.
 /// </para>
 /// </summary>
@@ -82,54 +82,6 @@ internal sealed class PastPaperSearchService(
 
         return Result<PastPaperSearchOutput>.Success(
             new PastPaperSearchOutput(items, groups.Count, input.PageNumber, input.PageSize));
-    }
-
-    /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<PastPaperSourceChunk>>> RetrieveSourcesAsync(
-        string query, PastPaperFilterInput filter, int maxChunks, CancellationToken cancellationToken)
-    {
-        var catalog = await catalogSource.GetCatalogAsync(cancellationToken);
-        if (!catalog.IsAvailable)
-        {
-            return Result<IReadOnlyList<PastPaperSourceChunk>>.Failure(
-                ErrorMessages.PastPapers.CatalogUnavailable, ErrorType.ServiceUnavailable);
-        }
-
-        var paperIds = AllowedPaperIds(catalog, filter);
-        if (paperIds is { Count: 0 })
-        {
-            return Result<IReadOnlyList<PastPaperSourceChunk>>.Success([]);
-        }
-
-        var found = await FindAsync(PastPaperSearchQuery.LimitTerms(query), paperIds, catalog, cancellationToken);
-        if (!found.IsSuccess)
-        {
-            return Result<IReadOnlyList<PastPaperSourceChunk>>.Failure(
-                found.Error ?? ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
-        }
-
-        // Keep rank order across papers: take each group's hits, then sort the union by rank.
-        var selected = Group(found.Value.Matches, catalog, filter)
-            .SelectMany(g => g.Hits.Select(h => (g.Paper, Hit: h)))
-            .OrderByDescending(x => x.Hit.Rank)
-            .Take(Math.Max(0, maxChunks))
-            .ToList();
-        if (selected.Count == 0)
-        {
-            return Result<IReadOnlyList<PastPaperSourceChunk>>.Success([]);
-        }
-
-        var contents = await repository.GetContentsAsync(selected.Select(x => x.Hit.ChunkId).ToList(), cancellationToken);
-        if (!contents.IsSuccess)
-        {
-            return Result<IReadOnlyList<PastPaperSourceChunk>>.Failure(
-                contents.Error ?? ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
-        }
-
-        return Result<IReadOnlyList<PastPaperSourceChunk>>.Success(selected
-            .Where(x => contents.Value.ContainsKey(x.Hit.ChunkId))
-            .Select(x => new PastPaperSourceChunk(x.Paper, x.Hit.PageNumber, contents.Value[x.Hit.ChunkId]))
-            .ToList());
     }
 
     /// <summary>

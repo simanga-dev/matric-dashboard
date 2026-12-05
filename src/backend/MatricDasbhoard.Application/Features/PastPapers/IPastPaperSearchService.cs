@@ -21,18 +21,4 @@ public interface IPastPaperSearchService
     /// The requested page, or a <c>ServiceUnavailable</c> failure when the catalog or the index cannot be read.
     /// </returns>
     Task<Result<PastPaperSearchOutput>> SearchAsync(SearchPastPapersInput input, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Returns the text of the best-matching chunks for <paramref name="query"/>, best first, for grounding an
-    /// answer. Uses the same term cap, fallback, and filters as <see cref="SearchAsync"/> (so a long question is
-    /// cut before retrieval; the full question still goes to the model), keeps at most one chunk per page
-    /// and three per paper.
-    /// </summary>
-    /// <param name="query">The question or query.</param>
-    /// <param name="filter">Catalog metadata filters.</param>
-    /// <param name="maxChunks">The most chunks to return.</param>
-    /// <param name="cancellationToken">A cancellation token.</param>
-    /// <returns>The chunks (possibly none), or a <c>ServiceUnavailable</c> failure.</returns>
-    Task<Result<IReadOnlyList<PastPaperSourceChunk>>> RetrieveSourcesAsync(
-        string query, PastPaperFilterInput filter, int maxChunks, CancellationToken cancellationToken);
 }

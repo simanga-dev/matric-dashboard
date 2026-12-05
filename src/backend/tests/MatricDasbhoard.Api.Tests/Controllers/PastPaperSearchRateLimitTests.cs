@@ -1,7 +1,9 @@
 using System.Net;
+using System.Threading.RateLimiting;
 using MatricDasbhoard.Api.Tests.Fixtures;
 using MatricDasbhoard.Application.Features.PastPapers.Dtos;
 using MatricDasbhoard.Shared;
+using MatricDasbhoard.WebApi.Extensions;
 using Microsoft.AspNetCore.Hosting;
 
 namespace MatricDasbhoard.Api.Tests.Controllers;
@@ -49,5 +51,25 @@ public class PastPaperSearchRateLimitTests : IClassFixture<CustomWebApplicationF
         {
             release.TrySetResult(Result<PastPaperSearchOutput>.Success(new PastPaperSearchOutput([], 0, 1, 10)));
         }
+    }
+
+    [Fact]
+    public void SharedRateLimiter_DisposingTheWrapperLeavesTheSharedLimiterUsable()
+    {
+        using var shared = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 2, Window = TimeSpan.FromDays(1), QueueLimit = 0
+        });
+        var wrapper = new SharedRateLimiter(shared);
+        using (wrapper.AttemptAcquire())
+        {
+        }
+
+        wrapper.Dispose();
+
+        using var lease = shared.AttemptAcquire();
+        Assert.True(lease.IsAcquired);
+        using var exhausted = shared.AttemptAcquire();
+        Assert.False(exhausted.IsAcquired);
     }
 }

@@ -249,27 +249,6 @@ internal sealed class PastPaperIndexRepository(
         }
     }
 
-    /// <inheritdoc />
-    public async Task<Result<IReadOnlyDictionary<Guid, string>>> GetContentsAsync(
-        IReadOnlyCollection<Guid> chunkIds, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var rows = await DbContext.PastPaperChunks.AsNoTracking()
-                .Where(c => chunkIds.Contains(c.Id))
-                .Select(c => new { c.Id, c.Content })
-                .ToListAsync(cancellationToken);
-
-            return Result<IReadOnlyDictionary<Guid, string>>.Success(rows.ToDictionary(r => r.Id, r => r.Content));
-        }
-        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
-        {
-            logger.LogError(ex, "Reading past paper chunk content failed");
-            return Result<IReadOnlyDictionary<Guid, string>>.Failure(
-                ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
-        }
-    }
-
     /// <summary>
     /// Builds the optional <c>@paperIds</c> text array parameter; <c>null</c> (no restriction) is sent as a
     /// typed SQL NULL.

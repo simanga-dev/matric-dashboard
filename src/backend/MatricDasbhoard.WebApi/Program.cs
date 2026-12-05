@@ -13,7 +13,6 @@ using MatricDasbhoard.Infrastructure.Features.SearchIndex.Extensions;
 using MatricDasbhoard.Infrastructure.Features.Meilisearch.Extensions;
 using MatricDasbhoard.Infrastructure.Features.Avatar.Extensions;
 using MatricDasbhoard.Infrastructure.Features.Captcha.Extensions;
-using MatricDasbhoard.Infrastructure.Features.Chat.Extensions;
 using MatricDasbhoard.Infrastructure.Features.FileStorage.Extensions;
 using MatricDasbhoard.Infrastructure.Features.Email.Extensions;
 using MatricDasbhoard.Infrastructure.Features.PastPapers.Extensions;
@@ -84,9 +83,6 @@ try
 
         Log.Debug("Adding file storage services");
         builder.Services.AddFileStorageServices(builder.Configuration);
-
-        Log.Debug("Adding chat completion services");
-        builder.Services.AddChatCompletionServices();
 
         Log.Debug("Adding past paper services");
         builder.Services.AddPastPaperServices();

@@ -18,8 +18,7 @@ public static class ServiceCollectionExtensions
         /// the user context, and <see cref="TimeProvider"/> to be registered, the
         /// <see cref="ThumbnailRendererOptions.SectionName"/> configuration section, plus an
         /// <see cref="IPastPaperThumbnailQueue"/> and an <see cref="IPastPaperIndexQueue"/> (registered by
-        /// <c>AddJobScheduling</c>) and an <see cref="Application.Features.Chat.IChatCompletionService"/>
-        /// (registered by <c>AddChatCompletionServices</c>).
+        /// <c>AddJobScheduling</c>).
         /// </summary>
         /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddPastPaperServices()
@@ -28,7 +27,6 @@ public static class ServiceCollectionExtensions
             services.AddScoped<IPastPaperService>(sp => sp.GetRequiredService<PastPaperService>());
             services.AddScoped<IPastPaperCatalogSource>(sp => sp.GetRequiredService<PastPaperService>());
             services.AddScoped<IPastPaperSearchService, PastPaperSearchService>();
-            services.AddScoped<IPastPaperAskService, PastPaperAskService>();
             services.AddScoped<IPastPaperAdminService, PastPaperAdminService>();
             services.AddScoped<IPastPaperThumbnailService, PastPaperThumbnailService>();
             services.AddScoped<IPastPaperIndexRepository, PastPaperIndexRepository>();

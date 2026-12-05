@@ -242,9 +242,6 @@ public static class ErrorMessages
         public const string TextExtractionUnavailable = "PDF text extraction is temporarily unavailable. Please try again later.";
         public const string IndexStorageFailed = "The past paper text index could not be read or updated. Please try again later.";
         public const string SearchUnavailable = "Past paper search is temporarily unavailable. Please try again later.";
-        public const string AskNotConfigured = "Answering questions about past papers is not available right now.";
-        public const string AskUnavailable = "The answer service is temporarily unavailable. Please try again later.";
-        public const string AskEmailNotConfirmed = "Verify your email address before asking questions about past papers.";
     }
 
     /// <summary>

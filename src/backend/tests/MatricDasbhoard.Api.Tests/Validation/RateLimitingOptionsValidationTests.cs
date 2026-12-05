@@ -196,33 +196,6 @@ public class RateLimitingOptionsValidationTests
     #endregion
 
     [Theory]
-    [InlineData(500, 1, true)]
-    [InlineData(0, 1, false)]
-    [InlineData(500, 0, false)]
-    [InlineData(500, 11, false)]
-    public void PastPaperAsk_GlobalCeilingAndConcurrency_AreRangeChecked(int globalPerDay, int concurrent, bool valid)
-    {
-        var options = new RateLimitingOptions.PastPaperAskLimitOptions
-        {
-            GlobalPermitsPerDay = globalPerDay,
-            ConcurrentRequestLimit = concurrent
-        };
-
-        Assert.Equal(valid, Validate(options).Count == 0);
-    }
-
-    [Fact]
-    public void PastPaperAsk_Defaults_AreStrict()
-    {
-        var options = new RateLimitingOptions.PastPaperAskLimitOptions();
-
-        Assert.Equal(5, options.PermitLimit);
-        Assert.Equal(TimeSpan.FromMinutes(5), options.Window);
-        Assert.Equal(500, options.GlobalPermitsPerDay);
-        Assert.Equal(1, options.ConcurrentRequestLimit);
-    }
-
-    [Theory]
     [InlineData(6, true)]
     [InlineData(0, false)]
     [InlineData(1001, false)]

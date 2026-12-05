@@ -85,7 +85,6 @@ public class AppPermissionsTests
     public void PastPapersPermissions_ShouldExist()
     {
         Assert.Equal("past_papers.manage", AppPermissions.PastPapers.Manage);
-        Assert.Equal("past_papers.ask", AppPermissions.PastPapers.Ask);
     }
 
     [Fact]
@@ -101,7 +100,6 @@ public class AppPermissionsTests
         Assert.Contains(AppPermissions.OAuthProviders.View, AppPermissions.All);
         Assert.Contains(AppPermissions.OAuthProviders.Manage, AppPermissions.All);
         Assert.Contains(AppPermissions.PastPapers.Manage, AppPermissions.All);
-        Assert.Contains(AppPermissions.PastPapers.Ask, AppPermissions.All);
     }
 
     [Fact]

@@ -107,13 +107,4 @@ public interface IPastPaperIndexRepository : IBaseEntityRepository<PastPaperInde
     Task<Result<IReadOnlyDictionary<Guid, string>>> GetSnippetsAsync(
         string query, PastPaperTextQueryMode mode, IReadOnlyCollection<string>? paperIds,
         IReadOnlyCollection<Guid> chunkIds, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Returns the full text of the given chunks.
-    /// </summary>
-    /// <param name="chunkIds">The chunk identifiers.</param>
-    /// <param name="cancellationToken">A cancellation token.</param>
-    /// <returns>Content keyed by chunk identifier, or a <c>ServiceUnavailable</c> failure.</returns>
-    Task<Result<IReadOnlyDictionary<Guid, string>>> GetContentsAsync(
-        IReadOnlyCollection<Guid> chunkIds, CancellationToken cancellationToken);
 }
