@@ -11,6 +11,8 @@
 	interface Props {
 		/** Whether a user is signed in; asking needs an account. */
 		signedIn: boolean;
+		/** Whether the signed-in user holds the past_papers.ask permission. */
+		canAsk: boolean;
 		/** Pre-fills the question, e.g. from the search box. */
 		initialQuestion?: string;
 		/** Filters that scope which papers the answer may draw on. */
@@ -18,7 +20,7 @@
 		onOpen: (paper: PastPaper, page: number | null) => void;
 	}
 
-	let { signedIn, initialQuestion = '', scope, onOpen }: Props = $props();
+	let { signedIn, canAsk: allowed, initialQuestion = '', scope, onOpen }: Props = $props();
 
 	const MIN_LENGTH = 5;
 	const MAX_LENGTH = 500;
@@ -35,6 +37,7 @@
 
 	const failureMessages: Record<AskPastPapersFailure, () => string> = {
 		unauthorized: m.pastPapers_ask_errorUnauthorized,
+		forbidden: m.pastPapers_ask_errorForbidden,
 		rateLimited: m.pastPapers_ask_errorRateLimited,
 		unavailable: m.pastPapers_ask_errorUnavailable,
 		invalid: m.pastPapers_ask_errorInvalid,
@@ -79,6 +82,10 @@
 					{m.pastPapers_ask_signIn()}
 				</Button>
 			</div>
+		{:else if !allowed}
+			<p class="rounded-md border p-3 text-xs text-muted-foreground">
+				{m.pastPapers_ask_noPermission()}
+			</p>
 		{:else}
 			<form class="flex flex-col gap-2 sm:flex-row sm:items-start" onsubmit={ask}>
 				<label class="sr-only" for="ask-question">{m.pastPapers_ask_label()}</label>

@@ -44,6 +44,7 @@ export async function searchPastPaperContent(
 
 /** Why an ask request failed, so the UI can show a specific message. */
 export type AskPastPapersFailure =
+	| 'forbidden'
 	| 'unauthorized'
 	| 'rateLimited'
 	| 'unavailable'
@@ -74,8 +75,9 @@ function askFailureReason(status: number): AskPastPapersFailure {
 		case 400:
 			return 'invalid';
 		case 401:
-		case 403:
 			return 'unauthorized';
+		case 403:
+			return 'forbidden';
 		case 429:
 			return 'rateLimited';
 		case 503:

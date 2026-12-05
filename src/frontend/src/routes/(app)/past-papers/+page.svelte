@@ -424,6 +424,7 @@
 	{#if contentMode}
 		<AskPapersPanel
 			signedIn={data.user !== null}
+			canAsk={hasPermission(data.user, Permissions.PastPapers.Ask)}
 			initialQuestion={filters.search}
 			scope={askScope}
 			onOpen={preview}

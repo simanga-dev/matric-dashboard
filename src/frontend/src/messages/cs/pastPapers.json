@@ -60,5 +60,7 @@
 	"pastPapers_ask_errorRateLimited": "Položili jste mnoho otázek v krátkém čase. Počkejte několik minut.",
 	"pastPapers_ask_errorUnavailable": "Odpovědi teď nejsou dostupné. Zkuste to později.",
 	"pastPapers_ask_errorInvalid": "Napište otázku o délce 5 až 500 znaků.",
-	"pastPapers_ask_errorFailed": "Při odpovídání se něco pokazilo. Zkuste to znovu."
+	"pastPapers_ask_errorFailed": "Při odpovídání se něco pokazilo. Zkuste to znovu.",
+	"pastPapers_ask_noPermission": "Váš účet nemá přístup k pokládání otázek. Požádejte správce o oprávnění.",
+	"pastPapers_ask_errorForbidden": "Zatím nemůžete pokládat otázky. Potvrďte svou e-mailovou adresu nebo požádejte správce o přístup."
 }

@@ -60,5 +60,7 @@
 	"pastPapers_ask_errorRateLimited": "You have asked several questions in a short time. Wait a few minutes and try again.",
 	"pastPapers_ask_errorUnavailable": "Answers are not available right now. Try again later.",
 	"pastPapers_ask_errorInvalid": "Write a question between 5 and 500 characters.",
-	"pastPapers_ask_errorFailed": "Something went wrong while answering. Try again."
+	"pastPapers_ask_errorFailed": "Something went wrong while answering. Try again.",
+	"pastPapers_ask_noPermission": "Your account does not have access to asking questions. Ask an administrator for the past papers ask permission.",
+	"pastPapers_ask_errorForbidden": "You cannot ask questions yet. Confirm your email address, or ask an administrator for access."
 }

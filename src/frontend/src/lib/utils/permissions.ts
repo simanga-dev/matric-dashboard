@@ -20,7 +20,8 @@ export const Permissions = {
 		Manage: 'search_index.manage'
 	},
 	PastPapers: {
-		Manage: 'past_papers.manage'
+		Manage: 'past_papers.manage',
+		Ask: 'past_papers.ask'
 	},
 	Users: {
 		View: 'users.view',

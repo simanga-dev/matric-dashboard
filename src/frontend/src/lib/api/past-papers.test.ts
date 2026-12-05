@@ -217,6 +217,7 @@ describe('askPastPapers', () => {
 	it.each([
 		[400, 'invalid'],
 		[401, 'unauthorized'],
+		[403, 'forbidden'],
 		[429, 'rateLimited'],
 		[503, 'unavailable'],
 		[500, 'failed']
