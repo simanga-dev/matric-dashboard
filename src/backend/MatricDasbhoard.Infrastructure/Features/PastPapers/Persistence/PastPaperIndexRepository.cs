@@ -18,8 +18,9 @@ namespace MatricDasbhoard.Infrastructure.Features.PastPapers.Persistence;
 /// soft-deleted: they are derived from object storage and can always be rebuilt.
 /// </para>
 /// <para>
-/// Full-text queries are constant SQL with the user's text bound as a parameter. They read the unmapped
-/// <c>SearchVector</c> column (see <c>PastPaperChunkConfiguration</c>), so they need PostgreSQL.
+/// Full-text queries are constant SQL with the user's text bound as a parameter, run with a short server-side
+/// statement timeout. They read the unmapped <c>SearchVector</c> column (see <c>PastPaperChunkConfiguration</c>),
+/// so they need PostgreSQL.
 /// </para>
 /// </summary>
 internal sealed class PastPaperIndexRepository(
@@ -35,6 +36,9 @@ internal sealed class PastPaperIndexRepository(
     /// </summary>
     internal const string HeadlineOptions =
         "StartSel=\"<<\", StopSel=\">>\", MaxWords=30, MinWords=12, ShortWord=2, MaxFragments=2, FragmentDelimiter=\" ... \"";
+
+    /// <summary>The default server-side timeout for one full-text search or snippet query.</summary>
+    internal const int DefaultStatementTimeoutMilliseconds = 3000;
 
     private const string AllTermsSearchSql = """
         SELECT c."Id", c."PaperId", c."PageNumber", ts_rank_cd(c."SearchVector", q.query)::float8 AS "Rank"
@@ -71,6 +75,12 @@ internal sealed class PastPaperIndexRepository(
         WHERE c."Id" = ANY(@ids)
           AND (@paperIds::text[] IS NULL OR c."PaperId"::text = ANY(@paperIds::text[]))
         """;
+
+    /// <summary>
+    /// Gets the server-side timeout, in milliseconds, for one full-text search or snippet query. On expiry the
+    /// query is cancelled by PostgreSQL and the caller gets a 503.
+    /// </summary>
+    internal int StatementTimeoutMilliseconds { get; init; } = DefaultStatementTimeoutMilliseconds;
 
     /// <inheritdoc />
     public async Task<PastPaperIndexState?> FindStateAsync(string paperId, CancellationToken cancellationToken) =>
@@ -141,24 +151,16 @@ internal sealed class PastPaperIndexRepository(
         CancellationToken cancellationToken)
     {
         var sql = mode == PastPaperTextQueryMode.AnyTerm ? AnyTermSearchSql : AllTermsSearchSql;
-        try
-        {
-            var rows = await DbContext.Database
-                .SqlQueryRaw<ChunkMatchRow>(sql,
-                    new NpgsqlParameter("query", query),
-                    PaperIdsParameter(paperIds),
-                    new NpgsqlParameter("limit", limit))
-                .ToListAsync(cancellationToken);
+        var rows = await QueryWithTimeoutAsync(sql,
+            [new NpgsqlParameter("query", query), PaperIdsParameter(paperIds), new NpgsqlParameter("limit", limit)],
+            reader => new PastPaperChunkMatch(
+                reader.GetGuid(0), reader.GetString(1).TrimEnd(), reader.GetInt32(2), reader.GetDouble(3)),
+            $"search ({mode})", cancellationToken);
 
-            return Result<IReadOnlyList<PastPaperChunkMatch>>.Success(
-                rows.Select(r => new PastPaperChunkMatch(r.Id, r.PaperId, r.PageNumber, r.Rank)).ToList());
-        }
-        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
-        {
-            logger.LogError(ex, "Past paper full-text search failed ({Mode})", mode);
-            return Result<IReadOnlyList<PastPaperChunkMatch>>.Failure(
-                ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
-        }
+        return rows is null
+            ? Result<IReadOnlyList<PastPaperChunkMatch>>.Failure(
+                ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable)
+            : Result<IReadOnlyList<PastPaperChunkMatch>>.Success(rows);
     }
 
     /// <inheritdoc />
@@ -172,23 +174,78 @@ internal sealed class PastPaperIndexRepository(
         }
 
         var sql = mode == PastPaperTextQueryMode.AnyTerm ? AnyTermSnippetSql : AllTermsSnippetSql;
+        var rows = await QueryWithTimeoutAsync(sql,
+            [
+                new NpgsqlParameter("query", query),
+                new NpgsqlParameter("options", HeadlineOptions),
+                PaperIdsParameter(paperIds),
+                new NpgsqlParameter("ids", chunkIds.ToArray())
+            ],
+            reader => (Id: reader.GetGuid(0), Snippet: reader.GetString(1)),
+            $"snippets ({mode})", cancellationToken);
+
+        return rows is null
+            ? Result<IReadOnlyDictionary<Guid, string>>.Failure(
+                ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable)
+            : Result<IReadOnlyDictionary<Guid, string>>.Success(rows.ToDictionary(r => r.Id, r => r.Snippet));
+    }
+
+    /// <summary>
+    /// Runs a read-only full-text query with <see cref="StatementTimeoutMilliseconds"/> as the server-side
+    /// statement timeout, so a pathological query cannot hold a connection or CPU. It runs on the context's
+    /// connection through ADO.NET in its own read-only transaction (<c>SET LOCAL</c> only lasts for it), outside
+    /// EF's retrying execution strategy, so a timed-out query is never retried.
+    /// </summary>
+    /// <returns>The rows, or <c>null</c> after logging when the query timed out or the database failed.</returns>
+    private async Task<List<T>?> QueryWithTimeoutAsync<T>(
+        string sql, NpgsqlParameter[] parameters, Func<NpgsqlDataReader, T> read, string description,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            var rows = await DbContext.Database
-                .SqlQueryRaw<SnippetRow>(sql,
-                    new NpgsqlParameter("query", query),
-                    new NpgsqlParameter("options", HeadlineOptions),
-                    PaperIdsParameter(paperIds),
-                    new NpgsqlParameter("ids", chunkIds.ToArray()))
-                .ToListAsync(cancellationToken);
+            await DbContext.Database.OpenConnectionAsync(cancellationToken);
+            try
+            {
+                var connection = (NpgsqlConnection)DbContext.Database.GetDbConnection();
+                await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+                await using (var setup = new NpgsqlCommand(
+                    "SET TRANSACTION READ ONLY; SELECT set_config('statement_timeout', @timeout, true)",
+                    connection, transaction))
+                {
+                    setup.Parameters.Add(new NpgsqlParameter("timeout",
+                        StatementTimeoutMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                    await setup.ExecuteNonQueryAsync(cancellationToken);
+                }
 
-            return Result<IReadOnlyDictionary<Guid, string>>.Success(rows.ToDictionary(r => r.Id, r => r.Snippet));
+                var rows = new List<T>();
+                await using (var command = new NpgsqlCommand(sql, connection, transaction))
+                {
+                    command.Parameters.AddRange(parameters);
+                    await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                    while (await reader.ReadAsync(cancellationToken))
+                    {
+                        rows.Add(read(reader));
+                    }
+                }
+
+                await transaction.CommitAsync(cancellationToken);
+                return rows;
+            }
+            finally
+            {
+                await DbContext.Database.CloseConnectionAsync();
+            }
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.QueryCanceled)
+        {
+            logger.LogWarning("Past paper {Query} exceeded the {Timeout} ms statement timeout", description,
+                StatementTimeoutMilliseconds);
+            return null;
         }
         catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
         {
-            logger.LogError(ex, "Past paper snippet query failed ({Mode})", mode);
-            return Result<IReadOnlyDictionary<Guid, string>>.Failure(
-                ErrorMessages.PastPapers.SearchUnavailable, ErrorType.ServiceUnavailable);
+            logger.LogError(ex, "Past paper {Query} failed", description);
+            return null;
         }
     }
 
@@ -268,25 +325,5 @@ internal sealed class PastPaperIndexRepository(
             DbContext.ChangeTracker.Clear();
             return Result.Failure(ErrorMessages.PastPapers.IndexStorageFailed, ErrorType.ServiceUnavailable);
         }
-    }
-
-    /// <summary>A row of the full-text search query.</summary>
-    private sealed class ChunkMatchRow
-    {
-        public Guid Id { get; init; }
-
-        public string PaperId { get; init; } = string.Empty;
-
-        public int PageNumber { get; init; }
-
-        public double Rank { get; init; }
-    }
-
-    /// <summary>A row of the snippet query.</summary>
-    private sealed class SnippetRow
-    {
-        public Guid Id { get; init; }
-
-        public string Snippet { get; init; } = string.Empty;
     }
 }

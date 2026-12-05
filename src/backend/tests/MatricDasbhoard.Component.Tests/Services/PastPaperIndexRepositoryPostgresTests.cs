@@ -5,6 +5,7 @@ using MatricDasbhoard.Component.Tests.Fixtures;
 using MatricDasbhoard.Domain.Enums;
 using MatricDasbhoard.Infrastructure.Features.PastPapers.Persistence;
 using MatricDasbhoard.Infrastructure.Persistence;
+using MatricDasbhoard.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -83,6 +84,30 @@ public sealed class PastPaperIndexRepositoryPostgresTests(PostgisFixture fixture
         Assert.Equal(kept, Assert.Single(restricted.Value).PaperId);
         Assert.Empty(none.Value);
         Assert.Equal([restricted.Value[0].ChunkId], snippets.Value.Keys);
+    }
+
+    [PostgisFact]
+    public async Task Search_ExceedingTheStatementTimeout_ReturnsServiceUnavailableAndConnectionStaysUsable()
+    {
+        await using var db = fixture.Context();
+        var repository = Repository(db);
+        var (id, key) = Paper();
+        var chunks = Enumerable.Range(0, 4000)
+            .Select(i => new PastPaperTextChunk(1, i, $"slowpoke tardigrade {i} " + string.Join(' ', Enumerable.Repeat("slowpoke", 50))))
+            .ToList();
+        await repository.SaveIndexedAsync(id, key, Now, 1, chunks, Now, CancellationToken.None);
+        var impatient = new PastPaperIndexRepository(db,
+            NullLogger<BaseEntityRepository<Domain.Entities.PastPaperIndexState>>.Instance,
+            NullLogger<PastPaperIndexRepository>.Instance) { StatementTimeoutMilliseconds = 1 };
+
+        var timedOut = await impatient.SearchAsync("slowpoke tardigrade", PastPaperTextQueryMode.AnyTerm, null, 500, CancellationToken.None);
+        var normal = await repository.SearchAsync("tardigrade", PastPaperTextQueryMode.AllTerms, null, 5, CancellationToken.None);
+
+        Assert.Equal(ErrorType.ServiceUnavailable, timedOut.ErrorType);
+        Assert.Equal(ErrorMessages.PastPapers.SearchUnavailable, timedOut.Error);
+        Assert.True(normal.IsSuccess, normal.Error);
+        Assert.Equal(5, normal.Value.Count);
+        Assert.Equal("0", await db.Database.SqlQueryRaw<string>("SELECT current_setting('statement_timeout') AS \"Value\"").SingleAsync());
     }
 
     [PostgisFact]

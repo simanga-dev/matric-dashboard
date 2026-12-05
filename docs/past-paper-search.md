@@ -79,7 +79,9 @@ The query runs with `websearch_to_tsquery('english', q)` first. When that
 matches nothing and the query has two or more terms (and no quoted phrase),
 it runs again with every term OR-ed, so natural-language questions still
 find text. Matches are ranked with `ts_rank_cd`. The query text is always a
-bound parameter.
+bound parameter. Search and snippet queries run in a read-only transaction
+with a 3 second `statement_timeout` and outside EF's retry strategy; a
+query that times out returns 503 and is not retried.
 
 Papers are not in the database, so catalog filters are resolved against
 the cached catalog to a set of allowed paper ids, which is passed to SQL as
