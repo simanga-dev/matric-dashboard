@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -39,6 +40,9 @@
 		if (!paper) return;
 		if (paperId !== paper.id) {
 			paperId = paper.id;
+			for (const entry of cache.values()) {
+				if (entry.status === 'ready') URL.revokeObjectURL(entry.url);
+			}
 			cache.clear();
 			doc = { status: 'loading' };
 		}
@@ -63,23 +67,25 @@
 	const loading = $derived(doc.status === 'loading');
 
 	// The API forbids framing its responses, so the PDF is fetched and shown
-	// from a local blob URL. Each load owns its URL and revokes it on cleanup.
+	// from a local blob URL. Blob URLs are revoked when a different paper opens.
+	// The effect re-runs only when the document id or retry attempt changes:
+	// cache access is untracked, otherwise writing the loading entry would
+	// re-trigger the effect and abort the fetch it just started.
 	$effect(() => {
 		const id = fileId;
 		void attempt;
 		if (!id) return;
 
-		const cached = cache.get(id);
+		const cached = untrack(() => cache.get(id));
 		if (cached && (cached.status === 'ready' || cached.status === 'error')) {
 			doc = cached;
 			return;
 		}
 
 		const controller = new AbortController();
-		let objectUrl: string | null = null;
 		const loadingDoc: LoadState = { status: 'loading' };
 		doc = loadingDoc;
-		cache.set(id, loadingDoc);
+		untrack(() => cache.set(id, loadingDoc));
 
 		fetch(pastPaperFileUrl(id), { signal: controller.signal })
 			.then(async (response) => {
@@ -91,8 +97,8 @@
 					throw new Error('This file cannot be previewed. Download it instead.');
 				}
 				const blob = await response.blob();
-				objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-				const ready: LoadState = { status: 'ready', url: objectUrl };
+				const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+				const ready: LoadState = { status: 'ready', url };
 				cache.set(id, ready);
 				if (fileId === id) doc = ready;
 			})
@@ -108,6 +114,11 @@
 
 		return () => {
 			controller.abort();
+			// An aborted load must not leave a stale loading entry that a later
+			// run would treat as a cache miss forever.
+			untrack(() => {
+				if (cache.get(id) === loadingDoc) cache.delete(id);
+			});
 		};
 	});
 </script>
@@ -201,7 +212,15 @@
 				>
 					<FileWarning class="size-6 text-muted-foreground" />
 					<p class="text-sm font-medium">{doc.message}</p>
-					<Button variant="outline" size="sm" class="mt-1" onclick={() => attempt++}>
+					<Button
+						variant="outline"
+						size="sm"
+						class="mt-1"
+						onclick={() => {
+							if (fileId) cache.delete(fileId);
+							attempt++;
+						}}
+					>
 						<RotateCw class="size-3.5" />
 						Try again
 					</Button>
