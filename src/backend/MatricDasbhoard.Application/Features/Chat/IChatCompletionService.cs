@@ -9,7 +9,7 @@ namespace MatricDasbhoard.Application.Features.Chat;
 public interface IChatCompletionService
 {
     /// <summary>
-    /// Gets whether the service has credentials. When <c>false</c>, <see cref="CompleteAsync"/> always fails
+    /// Gets whether the service is enabled and has credentials. When <c>false</c>, <see cref="CompleteAsync"/> always fails
     /// with <c>ServiceUnavailable</c> without contacting the provider.
     /// </summary>
     bool IsConfigured { get; }

@@ -11,6 +11,13 @@ public sealed class DeepSeekOptions : IValidatableObject
     public const string SectionName = "DeepSeek";
 
     /// <summary>
+    /// Gets or sets whether the language model may be called. Set to <c>false</c> (env var
+    /// <c>DeepSeek__Enabled=false</c>) as a kill switch: the ask endpoint then returns 503 without contacting the
+    /// provider, even when a key is configured.
+    /// </summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>
     /// Gets or sets the API key. Optional: when empty the API still starts and the ask endpoint returns 503.
     /// Supply it through the <c>DeepSeek__ApiKey</c> environment variable or a secret store, never in committed
     /// configuration. Never logged.
@@ -45,9 +52,9 @@ public sealed class DeepSeekOptions : IValidatableObject
     public int MaxTokens { get; init; } = 1024;
 
     /// <summary>
-    /// Gets whether an API key is configured.
+    /// Gets whether the language model may be called: <see cref="Enabled"/> and an API key is configured.
     /// </summary>
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
+    public bool IsConfigured => Enabled && !string.IsNullOrWhiteSpace(ApiKey);
 
     /// <inheritdoc />
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

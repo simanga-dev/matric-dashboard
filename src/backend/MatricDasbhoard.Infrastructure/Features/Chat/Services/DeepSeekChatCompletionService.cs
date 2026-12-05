@@ -46,7 +46,7 @@ internal sealed class DeepSeekChatCompletionService(
         var settings = options.Value;
         if (!settings.IsConfigured)
         {
-            logger.LogWarning("DeepSeek completion skipped: no API key is configured");
+            logger.LogWarning("DeepSeek completion skipped: disabled or no API key is configured");
             return Result<string>.Failure(ErrorMessages.PastPapers.AskNotConfigured, ErrorType.ServiceUnavailable);
         }
 

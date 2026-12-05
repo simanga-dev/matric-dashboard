@@ -26,9 +26,10 @@ public class DeepSeekChatCompletionServiceTests
     ];
 
     private static DeepSeekChatCompletionService Create(HttpMessageHandler handler, string apiKey = ApiKey,
-        int timeoutSeconds = 30, ILogger<DeepSeekChatCompletionService>? logger = null) =>
+        int timeoutSeconds = 30, ILogger<DeepSeekChatCompletionService>? logger = null, bool enabled = true) =>
         new(new HttpClient(handler), Options.Create(new DeepSeekOptions
         {
+            Enabled = enabled,
             ApiKey = apiKey,
             BaseUrl = "https://api.deepseek.test/",
             Model = "deepseek-chat",
@@ -133,6 +134,20 @@ public class DeepSeekChatCompletionServiceTests
     }
 
     [Fact]
+    public async Task Complete_KillSwitchOff_DoesNotCallProviderEvenWithKey()
+    {
+        var handler = new MockHttpMessageHandler();
+        var sut = Create(handler, enabled: false);
+
+        var result = await sut.CompleteAsync(Messages, CancellationToken.None);
+
+        Assert.False(sut.IsConfigured);
+        Assert.Equal(ErrorType.ServiceUnavailable, result.ErrorType);
+        Assert.Equal(ErrorMessages.PastPapers.AskNotConfigured, result.Error);
+        Assert.Empty(handler.SentRequests);
+    }
+
+    [Fact]
     public async Task Complete_NeverLogsKeyOrPrompt()
     {
         var logger = new RecordingLogger();
@@ -175,6 +190,9 @@ public class DeepSeekChatCompletionServiceTests
 
         Assert.True(Validator.TryValidateObject(options, new ValidationContext(options), [], validateAllProperties: true));
         Assert.False(options.IsConfigured);
+        Assert.True(options.Enabled);
+        Assert.True(new DeepSeekOptions { ApiKey = "k" }.IsConfigured);
+        Assert.False(new DeepSeekOptions { ApiKey = "k", Enabled = false }.IsConfigured);
         Assert.Equal("https://api.deepseek.com/chat/completions", options.ChatCompletionsUri().ToString());
     }
 

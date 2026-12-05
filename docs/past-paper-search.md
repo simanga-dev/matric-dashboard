@@ -132,7 +132,7 @@ same as the search endpoint: `subject`, `year`, `session`, `grade`,
 
 Flow:
 
-1. If no DeepSeek API key is configured, return 503 ProblemDetails
+1. If DeepSeek is disabled or no API key is configured, return 503 ProblemDetails
    ("Answering questions about past papers is not available right now.").
    If the caller has not confirmed their email address, return 403
    ProblemDetails (unconfirmed accounts can sign in, so this stops
@@ -163,6 +163,7 @@ plain text and must be rendered as text.
 
 | Key | Default | Notes |
 | --- | --- | --- |
+| `DeepSeek:Enabled` | `true` | Kill switch. `false` (env var `DeepSeek__Enabled`) makes the ask endpoint return 503 without calling the provider, even with a key. |
 | `DeepSeek:ApiKey` | empty | Secret. Empty disables the ask endpoint (503); startup still succeeds. Env var `DeepSeek__ApiKey`. |
 | `DeepSeek:BaseUrl` | `https://api.deepseek.com` | Absolute HTTPS URL (HTTP only for loopback). Requests go to `{BaseUrl}/chat/completions`. |
 | `DeepSeek:Model` | `deepseek-chat` | |
