@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Isolated child process that renders past paper thumbnails with PDFium. The API never loads PDFium
+        itself: a native crash or hang here only kills this process. See ThumbnailRenderer.targets for how the
+        build output is copied into the API's output and publish folders.
+    -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <!-- Always launched as `dotnet MatricDasbhoard.ThumbnailRenderer.dll`; no native apphost needed. -->
+        <UseAppHost>false</UseAppHost>
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Fallback managed heap cap (256 MB); the API overrides it per run via DOTNET_GCHeapHardLimit. -->
+        <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="268435456" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="PDFtoImage" />
+        <PackageReference Include="PdfPig" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    </ItemGroup>
+
+</Project>

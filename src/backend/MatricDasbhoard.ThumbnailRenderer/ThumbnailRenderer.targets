@@ -1,0 +1,63 @@
+<Project>
+    <!--
+        Imported by projects that need the thumbnail renderer next to their own output (the API and the
+        component tests). The renderer is built through a project reference that does not reference its
+        assembly, then its build output is copied to $(OutDir)thumbnail-renderer/ on build and to
+        $(PublishDir)thumbnail-renderer/ on publish. ThumbnailRendererOptions.RendererPath points there.
+    -->
+    <PropertyGroup>
+        <ThumbnailRendererProject>$(MSBuildThisFileDirectory)MatricDasbhoard.ThumbnailRenderer.csproj</ThumbnailRendererProject>
+        <ThumbnailRendererFolder>thumbnail-renderer</ThumbnailRendererFolder>
+        <!--
+            Native runtimes copied on publish. The API ships as a glibc Linux container (amd64 or arm64);
+            PDFtoImage brings natives for every platform (~265 MB), so publish keeps only these. Build output
+            keeps all runtimes so the tests run on any developer OS. Override with
+            /p:ThumbnailRendererPublishRuntimes="linux-x64;win-x64" if needed.
+        -->
+        <ThumbnailRendererPublishRuntimes Condition="'$(ThumbnailRendererPublishRuntimes)' == ''">linux-x64;linux-arm64</ThumbnailRendererPublishRuntimes>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(ThumbnailRendererProject)" ReferenceOutputAssembly="false" Private="false" />
+    </ItemGroup>
+
+    <Target Name="ResolveThumbnailRendererFiles">
+        <!-- GetTargetPath only evaluates, so it never races with the project reference build. -->
+        <MSBuild Projects="$(ThumbnailRendererProject)" Targets="GetTargetPath"
+                 RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishDir;_CommandLineDefinedOutputPath">
+            <Output TaskParameter="TargetOutputs" ItemName="_ThumbnailRendererTargetPath" />
+        </MSBuild>
+        <PropertyGroup>
+            <_ThumbnailRendererOutDir>@(_ThumbnailRendererTargetPath->'%(RootDir)%(Directory)')</_ThumbnailRendererOutDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_ThumbnailRendererFile Include="$(_ThumbnailRendererOutDir)**/*"
+                                    Exclude="$(_ThumbnailRendererOutDir)**/*.pdb;$(_ThumbnailRendererOutDir)**/*.xml;$(_ThumbnailRendererOutDir)**/*.runtimeconfig.dev.json" />
+        </ItemGroup>
+        <Error Condition="!Exists('$(_ThumbnailRendererOutDir)MatricDasbhoard.ThumbnailRenderer.dll')"
+               Text="Thumbnail renderer build output not found in '$(_ThumbnailRendererOutDir)'." />
+    </Target>
+
+    <Target Name="CopyThumbnailRendererToOutput" AfterTargets="Build" DependsOnTargets="ResolveThumbnailRendererFiles">
+        <Copy SourceFiles="@(_ThumbnailRendererFile)"
+              DestinationFiles="@(_ThumbnailRendererFile->'$(OutDir)$(ThumbnailRendererFolder)/%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+    </Target>
+
+    <Target Name="PublishThumbnailRenderer" AfterTargets="Publish" DependsOnTargets="ResolveThumbnailRendererFiles">
+        <ItemGroup>
+            <_ThumbnailRendererPublishRid Include="$(ThumbnailRendererPublishRuntimes)" />
+            <_ThumbnailRendererManagedFile Include="@(_ThumbnailRendererFile)"
+                                           Condition="!$([System.String]::new('%(RecursiveDir)').StartsWith('runtimes'))" />
+            <_ThumbnailRendererNativeFile Include="$(_ThumbnailRendererOutDir)runtimes/%(_ThumbnailRendererPublishRid.Identity)/**/*">
+                <Rid>%(_ThumbnailRendererPublishRid.Identity)</Rid>
+            </_ThumbnailRendererNativeFile>
+        </ItemGroup>
+        <Copy SourceFiles="@(_ThumbnailRendererManagedFile)"
+              DestinationFiles="@(_ThumbnailRendererManagedFile->'$(PublishDir)$(ThumbnailRendererFolder)/%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(_ThumbnailRendererNativeFile)"
+              DestinationFiles="@(_ThumbnailRendererNativeFile->'$(PublishDir)$(ThumbnailRendererFolder)/runtimes/%(Rid)/%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+    </Target>
+</Project>

@@ -21,6 +21,11 @@ internal class BaseEntityRepository<TEntity>(
 {
     private readonly DbSet<TEntity> _dbSet = dbContext.Set<TEntity>();
 
+    /// <summary>
+    /// Gets the database context, for derived repositories that query other sets or run SQL.
+    /// </summary>
+    protected MatricDasbhoardDbContext DbContext => dbContext;
+
     /// <inheritdoc />
     public virtual async Task<TEntity?> GetByIdAsync(
         Guid id,

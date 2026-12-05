@@ -22,5 +22,8 @@ COPY package.json .
 EXPOSE 3000
 ENV NODE_ENV=production
 ENV PORT=3000
+# adapter-node rejects request bodies above 512K by default. Allow uploads proxied
+# to the API (50 MB past paper PDFs); the API enforces per-endpoint limits.
+ENV BODY_SIZE_LIMIT=52M
 USER node
 CMD [ "node", "build" ]

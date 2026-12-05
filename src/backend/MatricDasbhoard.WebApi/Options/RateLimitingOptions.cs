@@ -57,6 +57,30 @@ public sealed class RateLimitingOptions
     public AdminMutationsLimitOptions AdminMutations { get; init; } = new();
 
     /// <summary>
+    /// Gets or sets the past paper file download rate limiter configuration.
+    /// Applies a fixed-window limit to public past paper file streaming, partitioned by IP address.
+    /// </summary>
+    [Required]
+    [ValidateObjectMembers]
+    public PastPaperFilesLimitOptions PastPaperFiles { get; init; } = new();
+
+    /// <summary>
+    /// Gets or sets the past paper upload rate limiter configuration.
+    /// Applies a fixed-window limit and a concurrency limit to uploads, partitioned by authenticated user.
+    /// </summary>
+    [Required]
+    [ValidateObjectMembers]
+    public PastPaperUploadsLimitOptions PastPaperUploads { get; init; } = new();
+
+    /// <summary>
+    /// Gets or sets the past paper content search rate limiter configuration.
+    /// Applies a fixed-window limit to public full-text search, partitioned by IP address.
+    /// </summary>
+    [Required]
+    [ValidateObjectMembers]
+    public PastPaperSearchLimitOptions PastPaperSearch { get; init; } = new();
+
+    /// <summary>
     /// Base configuration for a fixed-window rate limit policy.
     /// Provides shared properties for permit limit, time window, queue behavior, and processing order.
     /// </summary>
@@ -181,6 +205,84 @@ public sealed class RateLimitingOptions
         /// Initializes default values for the admin mutations rate limiter.
         /// </summary>
         public AdminMutationsLimitOptions()
+        {
+            PermitLimit = 30;
+            Window = TimeSpan.FromMinutes(1);
+            QueueLimit = 0;
+        }
+    }
+
+    /// <summary>
+    /// Configuration options for the public past paper file download rate limiter: a fixed window
+    /// chained with a concurrency limit, both partitioned by IP address.
+    /// Defaults to 60 requests per 1 minute and 4 concurrent streams, with no queuing.
+    /// </summary>
+    public sealed class PastPaperFilesLimitOptions : FixedWindowPolicyOptions
+    {
+        /// <summary>
+        /// Gets or sets the maximum number of file streams a single client IP may have open at once.
+        /// Requests beyond this limit are rejected with 429 until a stream completes.
+        /// </summary>
+        [Range(1, 1000)]
+        public int ConcurrentStreamLimit { get; [UsedImplicitly] init; } = 4;
+
+        /// <summary>
+        /// Initializes default values for the past paper file download rate limiter.
+        /// </summary>
+        public PastPaperFilesLimitOptions()
+        {
+            PermitLimit = 60;
+            Window = TimeSpan.FromMinutes(1);
+            QueueLimit = 0;
+        }
+    }
+
+    /// <summary>
+    /// Configuration options for the past paper upload rate limiter: a fixed window chained with a
+    /// concurrency limit, both partitioned by authenticated user. Uploads are buffered up to 50 MB each,
+    /// so the concurrency limit bounds per-user memory and disk use.
+    /// Defaults to 10 requests per 1 minute and 2 concurrent uploads, with no queuing.
+    /// </summary>
+    public sealed class PastPaperUploadsLimitOptions : FixedWindowPolicyOptions
+    {
+        /// <summary>
+        /// Gets or sets the maximum number of uploads a single user may have in flight at once.
+        /// Requests beyond this limit are rejected with 429 until an upload completes.
+        /// </summary>
+        [Range(1, 100)]
+        public int ConcurrentUploadLimit { get; [UsedImplicitly] init; } = 2;
+
+        /// <summary>
+        /// Initializes default values for the past paper upload rate limiter.
+        /// </summary>
+        public PastPaperUploadsLimitOptions()
+        {
+            PermitLimit = 10;
+            Window = TimeSpan.FromMinutes(1);
+            QueueLimit = 0;
+        }
+    }
+
+    /// <summary>
+    /// Configuration options for the public past paper content search rate limiter: a fixed window partitioned
+    /// by IP address, chained with a concurrency limit shared by all clients. Each search runs full-text queries
+    /// against the database, so it is stricter than the global limit and the shared limit bounds database load
+    /// however many addresses a client uses.
+    /// Defaults to 30 requests per 1 minute per address and 6 concurrent searches in total, with no queuing.
+    /// </summary>
+    public sealed class PastPaperSearchLimitOptions : FixedWindowPolicyOptions
+    {
+        /// <summary>
+        /// Gets or sets the most searches running at once across all clients (per API instance). Requests beyond
+        /// it are rejected with 429 until a search completes.
+        /// </summary>
+        [Range(1, 1000)]
+        public int GlobalConcurrentLimit { get; [UsedImplicitly] init; } = 6;
+
+        /// <summary>
+        /// Initializes default values for the past paper search rate limiter.
+        /// </summary>
+        public PastPaperSearchLimitOptions()
         {
             PermitLimit = 30;
             Window = TimeSpan.FromMinutes(1);

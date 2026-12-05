@@ -76,6 +76,18 @@ public class AppPermissionsTests
     }
 
     [Fact]
+    public void ByCategory_ShouldContainPastPapersCategory()
+    {
+        Assert.True(AppPermissions.ByCategory.ContainsKey("PastPapers"));
+    }
+
+    [Fact]
+    public void PastPapersPermissions_ShouldExist()
+    {
+        Assert.Equal("past_papers.manage", AppPermissions.PastPapers.Manage);
+    }
+
+    [Fact]
     public void All_ShouldContainEveryDefinedPermission()
     {
         Assert.Contains(AppPermissions.Users.View, AppPermissions.All);
@@ -87,6 +99,7 @@ public class AppPermissionsTests
         Assert.Contains(AppPermissions.Jobs.Manage, AppPermissions.All);
         Assert.Contains(AppPermissions.OAuthProviders.View, AppPermissions.All);
         Assert.Contains(AppPermissions.OAuthProviders.Manage, AppPermissions.All);
+        Assert.Contains(AppPermissions.PastPapers.Manage, AppPermissions.All);
     }
 
     [Fact]

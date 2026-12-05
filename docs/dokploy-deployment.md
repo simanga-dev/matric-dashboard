@@ -18,6 +18,8 @@ Set `TRUSTED_PROXY_NETWORK` to the actual CIDR of the Compose default network ca
 
 Add your HTTPS domain in Dokploy, targeting service `frontend`, port `3000`. Set `FRONTEND_URL` to that exact origin without a trailing slash. The frontend proxies requests to `http://matric-backend:8080` using an API alias on the stack's default bridge network; the browser does not connect directly to infrastructure. Do not add public API or database ports. Dokploy handles TLS; HTTPS redirection is disabled inside the API to avoid redirects on internal HTTP requests.
 
+Uploads are streamed through the frontend proxy, so the frontend's `BODY_SIZE_LIMIT` (default `52M`, set in the Dockerfile and Compose) must exceed the largest API upload limit (50 MB past paper PDFs). Raise it together with any new upload limit. If Dokploy's Traefik has a buffering middleware with `maxRequestBodyBytes`, it must allow the same size.
+
 Redeploy both containers after network changes. Remove any stale Dokploy override that sets the frontend's `API_URL` to `http://api:8080`. If proxy requests fail, run `node -e "require('dns').lookup('matric-backend', console.log)"` inside the frontend container and check the API container's startup logs. A stopped or restarting API still requires fixing its startup error.
 
 ## Before deploying
@@ -29,6 +31,7 @@ Redeploy both containers after network changes. Remove any stale Dokploy overrid
 - [ ] Create the MinIO bucket and migrate existing objects. This Compose file does not create buckets or change their access policy. Use the S3 API endpoint, not the MinIO console.
 - [ ] Set production Turnstile keys for your domain.
 - [ ] Set stable JWT and external-provider encryption keys. Preserve existing keys when migrating encrypted provider configuration.
+- [ ] Past paper text is indexed by an hourly background job (30 papers per run); trigger the `past-paper-index-backfill` job from the admin jobs page to index faster after the first deploy.
 - [ ] Configure persistent volumes and backups on each external service.
 - [ ] Rotate any credentials previously shared in chat.
 

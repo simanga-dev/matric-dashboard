@@ -180,5 +180,30 @@ public class RateLimitingOptionsValidationTests
         Assert.Empty(results);
     }
 
+    [Fact]
+    public void PastPaperUploadsLimitOptions_DefaultValues_Valid()
+    {
+        var options = new RateLimitingOptions.PastPaperUploadsLimitOptions();
+
+        var results = Validate(options);
+
+        Assert.Empty(results);
+        Assert.Equal(2, options.ConcurrentUploadLimit);
+        Assert.Equal(10, options.PermitLimit);
+        Assert.Equal(TimeSpan.FromMinutes(1), options.Window);
+    }
+
     #endregion
+
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(0, false)]
+    [InlineData(1001, false)]
+    public void PastPaperSearch_GlobalConcurrentLimit_IsRangeChecked(int limit, bool valid)
+    {
+        var options = new RateLimitingOptions.PastPaperSearchLimitOptions { GlobalConcurrentLimit = limit };
+
+        Assert.Equal(valid, Validate(options).Count == 0);
+        Assert.Equal(6, new RateLimitingOptions.PastPaperSearchLimitOptions().GlobalConcurrentLimit);
+    }
 }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using MatricDasbhoard.Application.Features.FileStorage;
 using MatricDasbhoard.Application.Features.FileStorage.Dtos;
 using MatricDasbhoard.Infrastructure.Features.FileStorage.Options;
+using MatricDasbhoard.Infrastructure.Features.FileStorage.Streams;
 using MatricDasbhoard.Shared;
 
 namespace MatricDasbhoard.Infrastructure.Features.FileStorage.Services;
@@ -55,6 +56,58 @@ internal sealed class S3FileStorageService(
             return Result.Failure("Failed to upload file to storage.");
         }
     }
+
+    /// <inheritdoc />
+    public async Task<Result> CreateAsync(
+        string key, Stream content, long contentLength, string contentType, CancellationToken ct)
+    {
+        try
+        {
+            await EnsureBucketExistsAsync(ct);
+
+            var request = new PutObjectRequest
+            {
+                BucketName = _bucketName,
+                Key = key,
+                ContentType = contentType,
+                InputStream = content,
+                AutoCloseStream = false,
+                IfNoneMatch = "*"
+            };
+            request.Headers.ContentLength = contentLength;
+
+            await s3Client.PutObjectAsync(request, ct);
+            logger.LogDebug("Created object '{Key}' in bucket '{Bucket}' ({Size} bytes)",
+                key, _bucketName, contentLength);
+
+            return Result.Success();
+        }
+        catch (AmazonS3Exception ex) when (IsConditionalCreateConflict(ex))
+        {
+            logger.LogWarning("Conditional create of '{Key}' in bucket '{Bucket}' rejected ({Status}): object exists",
+                key, _bucketName, (int)ex.StatusCode);
+            return Result.Failure(ErrorMessages.FileStorage.AlreadyExists, ErrorType.Conflict);
+        }
+        catch (AmazonS3Exception ex)
+        {
+            logger.LogError(ex, "Failed to create object '{Key}' in bucket '{Bucket}'", key, _bucketName);
+            return Result.Failure(ErrorMessages.FileStorage.UploadFailed, ErrorType.ServiceUnavailable);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Unexpected error creating object '{Key}' in bucket '{Bucket}'", key, _bucketName);
+            return Result.Failure(ErrorMessages.FileStorage.UploadFailed, ErrorType.ServiceUnavailable);
+        }
+    }
+
+    /// <summary>
+    /// Detects a rejected conditional create: 412 when the key already exists, or 409
+    /// <c>ConditionalRequestConflict</c> when a concurrent conditional write to the same key is in flight.
+    /// Other 409s (e.g. bucket creation conflicts) are storage failures, not key conflicts.
+    /// </summary>
+    private static bool IsConditionalCreateConflict(AmazonS3Exception ex) =>
+        ex.StatusCode == System.Net.HttpStatusCode.PreconditionFailed
+        || (ex.StatusCode == System.Net.HttpStatusCode.Conflict && ex.ErrorCode == "ConditionalRequestConflict");
 
     /// <inheritdoc />
     public async Task<Result<FileDownloadOutput>> DownloadAsync(string key, CancellationToken ct)
@@ -145,6 +198,107 @@ internal sealed class S3FileStorageService(
         {
             logger.LogWarning(ex, "Unexpected error checking existence of '{Key}' in bucket '{Bucket}'", key, _bucketName);
             return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<IReadOnlyList<StoredObjectInfo>>> ListAsync(string prefix, CancellationToken ct)
+    {
+        try
+        {
+            var objects = new List<StoredObjectInfo>();
+            var request = new ListObjectsV2Request
+            {
+                BucketName = _bucketName,
+                Prefix = prefix
+            };
+
+            ListObjectsV2Response response;
+            do
+            {
+                response = await s3Client.ListObjectsV2Async(request, ct);
+
+                foreach (var s3Object in response.S3Objects ?? [])
+                {
+                    if (string.IsNullOrEmpty(s3Object.Key) || s3Object.Key.EndsWith('/'))
+                    {
+                        continue;
+                    }
+
+                    DateTimeOffset? lastModified = s3Object.LastModified is { } modified
+                        ? new DateTimeOffset(modified.ToUniversalTime(), TimeSpan.Zero)
+                        : null;
+                    objects.Add(new StoredObjectInfo(s3Object.Key, s3Object.Size ?? 0, lastModified));
+                }
+
+                request.ContinuationToken = response.NextContinuationToken;
+            } while (response.IsTruncated == true && !string.IsNullOrEmpty(response.NextContinuationToken));
+
+            logger.LogDebug("Listed {Count} objects under prefix '{Prefix}' in bucket '{Bucket}'",
+                objects.Count, prefix, _bucketName);
+
+            return Result<IReadOnlyList<StoredObjectInfo>>.Success(objects);
+        }
+        catch (AmazonS3Exception ex)
+        {
+            logger.LogError(ex, "Failed to list objects under prefix '{Prefix}' in bucket '{Bucket}'", prefix, _bucketName);
+            return Result<IReadOnlyList<StoredObjectInfo>>.Failure(
+                ErrorMessages.FileStorage.ListFailed, ErrorType.ServiceUnavailable);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Unexpected error listing objects under prefix '{Prefix}' in bucket '{Bucket}'",
+                prefix, _bucketName);
+            return Result<IReadOnlyList<StoredObjectInfo>>.Failure(
+                ErrorMessages.FileStorage.ListFailed, ErrorType.ServiceUnavailable);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<FileStreamOutput>> OpenReadAsync(string key, CancellationToken ct)
+    {
+        try
+        {
+            var request = new GetObjectRequest
+            {
+                BucketName = _bucketName,
+                Key = key
+            };
+
+            var response = await s3Client.GetObjectAsync(request, ct);
+            try
+            {
+                long? contentLength = response.ContentLength >= 0 ? response.ContentLength : null;
+                var contentType = string.IsNullOrEmpty(response.Headers.ContentType)
+                    ? "application/octet-stream"
+                    : response.Headers.ContentType;
+
+                var output = new FileStreamOutput(
+                    new OwnedReadStream(response.ResponseStream, response), contentType, contentLength);
+                return Result<FileStreamOutput>.Success(output);
+            }
+            catch
+            {
+                // Ownership never reached the caller, so release the HTTP response here.
+                response.Dispose();
+                throw;
+            }
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return Result<FileStreamOutput>.Failure(ErrorMessages.FileStorage.NotFound, ErrorType.NotFound);
+        }
+        catch (AmazonS3Exception ex)
+        {
+            logger.LogError(ex, "Failed to open object '{Key}' from bucket '{Bucket}'", key, _bucketName);
+            return Result<FileStreamOutput>.Failure(
+                ErrorMessages.FileStorage.ReadFailed, ErrorType.ServiceUnavailable);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Unexpected error opening object '{Key}' from bucket '{Bucket}'", key, _bucketName);
+            return Result<FileStreamOutput>.Failure(
+                ErrorMessages.FileStorage.ReadFailed, ErrorType.ServiceUnavailable);
         }
     }
 

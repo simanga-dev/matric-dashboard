@@ -178,4 +178,8 @@ describe('Permissions constant', () => {
 		expect(Permissions.OAuthProviders.View).toBe('oauth_providers.view');
 		expect(Permissions.OAuthProviders.Manage).toBe('oauth_providers.manage');
 	});
+
+	it('exposes PastPapers permissions', () => {
+		expect(Permissions.PastPapers.Manage).toBe('past_papers.manage');
+	});
 });

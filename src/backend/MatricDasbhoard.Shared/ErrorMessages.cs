@@ -209,6 +209,42 @@ public static class ErrorMessages
     }
 
     /// <summary>
+    /// Object storage error messages.
+    /// </summary>
+    public static class FileStorage
+    {
+        public const string NotFound = "File not found.";
+        public const string ListFailed = "Failed to list files in storage.";
+        public const string ReadFailed = "Failed to retrieve file from storage.";
+        public const string AlreadyExists = "A file already exists at this location.";
+        public const string UploadFailed = "Failed to upload file to storage.";
+    }
+
+    /// <summary>
+    /// Past exam paper catalog and upload error messages.
+    /// </summary>
+    public static class PastPapers
+    {
+        public const string InvalidId = "The past paper identifier is not valid.";
+        public const string NotFound = "Past paper not found.";
+        public const string CatalogUnavailable = "The past paper catalog is temporarily unavailable. Please try again later.";
+        public const string InvalidFile = "The file must be a non-empty PDF document of at most 50 MB.";
+        public const string InvalidSubject = "The subject is not a recognised past paper subject.";
+        public const string InvalidYear = "The year is outside the supported range.";
+        public const string InvalidSession = "The examination session is not valid.";
+        public const string InvalidFileName = "The file name is empty or contains no valid characters.";
+        public const string MetadataMismatch = "The file name conflicts with the selected subject, year, or session.";
+        public const string AlreadyExists = "A past paper with this file name already exists for the selected subject, year, and session.";
+        public const string UploadFailed = "The past paper could not be stored. Please try again later.";
+        public const string ThumbnailRenderFailed = "The PDF could not be rendered as a thumbnail.";
+        public const string ThumbnailStorageFailed = "The thumbnail could not be read or stored. Please try again later.";
+        public const string TextExtractionFailed = "The PDF text could not be extracted.";
+        public const string TextExtractionUnavailable = "PDF text extraction is temporarily unavailable. Please try again later.";
+        public const string IndexStorageFailed = "The past paper text index could not be read or updated. Please try again later.";
+        public const string SearchUnavailable = "Past paper search is temporarily unavailable. Please try again later.";
+    }
+
+    /// <summary>
     /// School search index maintenance error messages.
     /// </summary>
     public static class SearchIndex

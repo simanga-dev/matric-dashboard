@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -43,6 +45,9 @@ internal static class RateLimiterExtensions
             AddIpPolicy(opt, RateLimitPolicies.Auth, rateLimitOptions.Auth);
             AddUserPolicy(opt, RateLimitPolicies.Sensitive, rateLimitOptions.Sensitive);
             AddUserPolicy(opt, RateLimitPolicies.AdminMutations, rateLimitOptions.AdminMutations);
+            AddPastPaperFilesPolicy(opt, rateLimitOptions.PastPaperFiles);
+            AddPastPaperUploadsPolicy(opt, rateLimitOptions.PastPaperUploads);
+            AddPastPaperSearchPolicy(opt, rateLimitOptions.PastPaperSearch);
         });
 
         return services;
@@ -57,7 +62,7 @@ internal static class RateLimiterExtensions
         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             var partitionKey = context.User.Identity?.Name
-                               ?? context.Connection.RemoteIpAddress?.ToString();
+                               ?? ClientAddressKey(context.Connection.RemoteIpAddress);
 
             if (partitionKey is null)
             {
@@ -114,7 +119,7 @@ internal static class RateLimiterExtensions
     {
         options.AddPolicy(policyName, context =>
         {
-            var partitionKey = context.Connection.RemoteIpAddress?.ToString();
+            var partitionKey = ClientAddressKey(context.Connection.RemoteIpAddress);
 
             if (partitionKey is null)
             {
@@ -138,7 +143,7 @@ internal static class RateLimiterExtensions
         options.AddPolicy(policyName, context =>
         {
             var partitionKey = context.User.Identity?.Name
-                               ?? context.Connection.RemoteIpAddress?.ToString();
+                               ?? ClientAddressKey(context.Connection.RemoteIpAddress);
 
             if (partitionKey is null)
             {
@@ -148,6 +153,96 @@ internal static class RateLimiterExtensions
 
             return RateLimitPartition.GetFixedWindowLimiter(partitionKey,
                 _ => CreateFixedWindowOptions(policyOptions));
+        });
+    }
+
+    /// <summary>
+    /// Adds the past paper file policy: a fixed-window limit chained with a concurrency limit, both
+    /// partitioned by client IP address. The concurrency lease is held until the response body has been
+    /// streamed, so one client cannot hold many slow downloads open at once.
+    /// </summary>
+    private static void AddPastPaperFilesPolicy(RateLimiterOptions options,
+        RateLimitingOptions.PastPaperFilesLimitOptions policyOptions)
+    {
+        options.AddPolicy(RateLimitPolicies.PastPaperFiles, context =>
+        {
+            var partitionKey = ClientAddressKey(context.Connection.RemoteIpAddress);
+
+            if (partitionKey is null)
+            {
+                WarnAnonymousFallback(context);
+                partitionKey = "anonymous";
+            }
+
+            return RateLimitPartition.Get(partitionKey, _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(CreateFixedWindowOptions(policyOptions)),
+                new ConcurrencyLimiter(new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = policyOptions.ConcurrentStreamLimit,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                })));
+        });
+    }
+
+    /// <summary>
+    /// Adds the past paper upload policy: a fixed-window limit chained with a concurrency limit, both
+    /// partitioned by authenticated user (falling back to client IP address). The concurrency lease is held
+    /// for the whole request, so one user cannot run many large uploads in parallel.
+    /// </summary>
+    private static void AddPastPaperUploadsPolicy(RateLimiterOptions options,
+        RateLimitingOptions.PastPaperUploadsLimitOptions policyOptions)
+    {
+        options.AddPolicy(RateLimitPolicies.PastPaperUploads, context =>
+        {
+            var partitionKey = context.User.Identity?.Name
+                               ?? ClientAddressKey(context.Connection.RemoteIpAddress);
+
+            if (partitionKey is null)
+            {
+                WarnAnonymousFallback(context);
+                partitionKey = "anonymous";
+            }
+
+            return RateLimitPartition.Get(partitionKey, _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(CreateFixedWindowOptions(policyOptions)),
+                new ConcurrencyLimiter(new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = policyOptions.ConcurrentUploadLimit,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                })));
+        });
+    }
+
+    /// <summary>
+    /// Adds the past paper search policy: a fixed window per client IP address chained with a concurrency limit
+    /// shared by every partition, so the number of full-text queries in flight stays bounded whatever the number
+    /// of client addresses.
+    /// </summary>
+    private static void AddPastPaperSearchPolicy(RateLimiterOptions options,
+        RateLimitingOptions.PastPaperSearchLimitOptions policyOptions)
+    {
+        var global = new ConcurrencyLimiter(new ConcurrencyLimiterOptions
+        {
+            PermitLimit = policyOptions.GlobalConcurrentLimit,
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        });
+
+        options.AddPolicy(RateLimitPolicies.PastPaperSearch, context =>
+        {
+            var partitionKey = ClientAddressKey(context.Connection.RemoteIpAddress);
+
+            if (partitionKey is null)
+            {
+                WarnAnonymousFallback(context);
+                partitionKey = "anonymous";
+            }
+
+            return RateLimitPartition.Get(partitionKey, _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(CreateFixedWindowOptions(policyOptions)),
+                new SharedRateLimiter(global)));
         });
     }
 
@@ -164,6 +259,36 @@ internal static class RateLimiterExtensions
             QueueProcessingOrder = policyOptions.QueueProcessingOrder,
             QueueLimit = policyOptions.QueueLimit
         };
+    }
+
+    /// <summary>
+    /// Returns the rate limit partition key for a client address. IPv6 clients are grouped by their /64 prefix,
+    /// because one subscriber usually controls a whole /64 and could otherwise rotate through addresses to get a
+    /// fresh bucket per request. IPv4-mapped IPv6 addresses are keyed as plain IPv4.
+    /// </summary>
+    /// <param name="address">The client address, after forwarded-header processing.</param>
+    /// <returns>The key, or <c>null</c> when the address is unknown.</returns>
+    internal static string? ClientAddressKey(IPAddress? address)
+    {
+        if (address is null)
+        {
+            return null;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            return address.MapToIPv4().ToString();
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        Span<byte> bytes = stackalloc byte[16];
+        address.TryWriteBytes(bytes, out _);
+        bytes[8..].Clear();
+        return new IPAddress(bytes).ToString() + "/64";
     }
 
     /// <summary>

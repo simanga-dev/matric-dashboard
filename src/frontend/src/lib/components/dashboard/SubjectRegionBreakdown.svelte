@@ -1,19 +1,13 @@
 <script lang="ts">
-	import * as Table from '$lib/components/ui/table';
-	import { passRateBarClass, passRateColor } from './school-hierarchy';
 	import type { SubjectRegionBreakdown } from '$lib/types/dashboard';
-	import { cn, toTitleCase } from '$lib/utils';
-	import { ChevronRight } from '@lucide/svelte';
+	import { toTitleCase } from '$lib/utils';
 
-	/**
-	 * Per-province or per-district results for one subject. Rows are ordered by
-	 * pass rate (unavailable results last) and each row drills into its region.
-	 */
+	/** Region shares of learners who wrote, with hover details and slice drill-in. */
 	interface Props {
 		rows: SubjectRegionBreakdown[];
-		/** Region level shown in the first column and in accessible labels. */
+		/** Region level shown in the chart label. */
 		kind: 'province' | 'district';
-		/** Currently selected region, highlighted in the table. */
+		/** Currently selected region. */
 		selected?: string | null;
 		onSelect: (name: string) => void;
 	}
@@ -30,6 +24,44 @@
 	);
 
 	let label = $derived(kind === 'province' ? 'Province' : 'District');
+	let totalWrote = $derived(ordered.reduce((sum, row) => sum + Math.max(0, row.totalWrote), 0));
+
+	const radius = 70;
+	const circumference = 2 * Math.PI * radius;
+	const center = 100;
+
+	let slices = $derived.by(() => {
+		let offset = 0;
+		return ordered.map((row, index) => {
+			const share = totalWrote > 0 ? Math.max(0, row.totalWrote) / totalWrote : 0;
+			const length = share * circumference;
+			const slice = {
+				row,
+				share,
+				length,
+				offset,
+				alpha: 1 - index * (0.72 / Math.max(1, ordered.length - 1))
+			};
+			offset += length;
+			return slice;
+		});
+	});
+
+	let hovered = $state<string | null>(null);
+	let hoveredSlice = $derived(slices.find((slice) => slice.row.name === hovered) ?? null);
+
+	function slicePaint(alpha: number) {
+		return `hsl(var(--primary) / ${alpha.toFixed(2)})`;
+	}
+
+	function formatShare(share: number) {
+		const percent = share * 100;
+		return percent > 0 && percent < 1 ? '<1%' : `${percent.toFixed(1)}%`;
+	}
+
+	function formatRate(rate: number | null) {
+		return rate === null ? '-' : `${rate.toFixed(1)}%`;
+	}
 
 	function handleKey(event: KeyboardEvent, name: string) {
 		if (event.key === 'Enter' || event.key === ' ') {
@@ -39,77 +71,121 @@
 	}
 </script>
 
-<Table.Root>
-	<Table.Header>
-		<Table.Row>
-			<Table.Head>{label}</Table.Head>
-			<Table.Head class="hidden w-2/5 sm:table-cell">Pass rate</Table.Head>
-			<Table.Head class="text-right">Wrote</Table.Head>
-			<Table.Head class="hidden text-right md:table-cell">Schools</Table.Head>
-			<Table.Head class="text-right sm:hidden">Rate</Table.Head>
-			<Table.Head class="w-6"><span class="sr-only">Open</span></Table.Head>
-		</Table.Row>
-	</Table.Header>
-	<Table.Body>
-		{#each ordered as row (row.name)}
-			{@const isSelected = row.name === selected}
-			<Table.Row
-				data-region-row={row.name}
-				role="button"
-				tabindex={0}
-				aria-label={`Show ${toTitleCase(row.name)}`}
-				aria-current={isSelected ? 'true' : undefined}
-				class={cn(
-					'cursor-pointer transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
-					isSelected && 'bg-primary/5'
-				)}
-				onclick={() => onSelect(row.name)}
-				onkeydown={(event) => handleKey(event, row.name)}
+<figure class="space-y-5" aria-label={`${label} share of learners who wrote`}>
+	{#if totalWrote > 0}
+		<div class="relative mx-auto w-72 max-w-full">
+			<svg
+				viewBox="0 0 200 200"
+				class="block w-full"
+				role="group"
+				aria-label={`Share of learners who wrote by ${kind}: ${slices
+					.map((slice) => `${toTitleCase(slice.row.name)} ${formatShare(slice.share)}`)
+					.join(', ')}`}
 			>
-				<Table.Cell class={cn('font-medium', isSelected && 'text-primary')}>
-					{toTitleCase(row.name)}
-				</Table.Cell>
-				<Table.Cell class="hidden sm:table-cell">
-					<div class="flex items-center gap-2">
-						<div class="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-							{#if row.percentAchieved !== null}
-								<div
-									class={cn(
-										'h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500',
-										passRateBarClass(row.percentAchieved)
-									)}
-									style:width={`${Math.min(100, Math.max(0, row.percentAchieved))}%`}
-								></div>
-							{/if}
-						</div>
-						<span class="w-12 text-right text-xs font-medium tabular-nums">
-							{#if row.percentAchieved === null}
-								<span class="text-muted-foreground">-</span>
-							{:else}
-								<span style:color={passRateColor(row.percentAchieved)}>
-									{row.percentAchieved.toFixed(1)}%
-								</span>
-							{/if}
-						</span>
-					</div>
-				</Table.Cell>
-				<Table.Cell class="text-right tabular-nums">{row.totalWrote.toLocaleString()}</Table.Cell>
-				<Table.Cell class="hidden text-right tabular-nums md:table-cell">
-					{row.schoolCount.toLocaleString()}
-				</Table.Cell>
-				<Table.Cell class="text-right font-medium tabular-nums sm:hidden">
-					{#if row.percentAchieved === null}
-						<span class="text-muted-foreground">-</span>
-					{:else}
-						<span style:color={passRateColor(row.percentAchieved)}>
-							{row.percentAchieved.toFixed(1)}%
-						</span>
+				<circle
+					cx={center}
+					cy={center}
+					r={radius}
+					fill="none"
+					stroke="hsl(var(--muted))"
+					stroke-width="28"
+				/>
+				{#each slices as slice (slice.row.name)}
+					{#if slice.length > 0.01}
+						<circle
+							data-region-slice={slice.row.name}
+							role="button"
+							tabindex="0"
+							aria-label={`Show ${toTitleCase(slice.row.name)}: ${formatShare(slice.share)} of learners wrote, ${formatRate(slice.row.percentAchieved)} pass rate`}
+							aria-current={slice.row.name === selected ? 'true' : undefined}
+							onmouseenter={() => (hovered = slice.row.name)}
+							onmouseleave={() => (hovered = null)}
+							onfocus={() => (hovered = slice.row.name)}
+							onblur={() => (hovered = null)}
+							onclick={() => onSelect(slice.row.name)}
+							onkeydown={(event) => handleKey(event, slice.row.name)}
+							cx={center}
+							cy={center}
+							r={radius}
+							fill="none"
+							stroke={slicePaint(slice.alpha)}
+							stroke-width="28"
+							stroke-dasharray={`${Math.max(slice.length - 2, 0.2)} ${circumference}`}
+							stroke-dashoffset={-slice.offset}
+							transform={`rotate(-90 ${center} ${center})`}
+							class="cursor-pointer motion-safe:transition-opacity"
+							pointer-events="visibleStroke"
+							opacity={hovered && hovered !== slice.row.name ? 0.45 : 1}
+						>
+							<title>
+								{toTitleCase(slice.row.name)}: {formatShare(slice.share)} of learners wrote ·
+								{formatRate(slice.row.percentAchieved)} pass rate
+							</title>
+						</circle>
 					{/if}
-				</Table.Cell>
-				<Table.Cell class="text-muted-foreground">
-					<ChevronRight class="size-4" aria-hidden="true" />
-				</Table.Cell>
-			</Table.Row>
-		{/each}
-	</Table.Body>
-</Table.Root>
+				{/each}
+				{#key hoveredSlice?.row.name ?? null}
+					<g class="chart-details" pointer-events="none">
+						<text
+							x={center}
+							y={hoveredSlice ? 90 : 94}
+							text-anchor="middle"
+							class="fill-muted-foreground text-[9px]"
+						>
+							{hoveredSlice ? toTitleCase(hoveredSlice.row.name) : 'Learners who wrote'}
+						</text>
+						<text
+							x={center}
+							y={hoveredSlice ? 110 : 114}
+							text-anchor="middle"
+							class="fill-foreground text-lg font-semibold tabular-nums"
+						>
+							{hoveredSlice ? formatShare(hoveredSlice.share) : totalWrote.toLocaleString()}
+						</text>
+						{#if hoveredSlice}
+							<text
+								x={center}
+								y={126}
+								text-anchor="middle"
+								class="fill-muted-foreground text-[9px]"
+							>
+								{formatRate(hoveredSlice.row.percentAchieved)} pass rate
+							</text>
+						{:else}
+							<text
+								x={center}
+								y={130}
+								text-anchor="middle"
+								class="fill-muted-foreground text-[9px]"
+							>
+								{ordered.length}
+								{ordered.length === 1 ? kind : `${kind}s`}
+							</text>
+						{/if}
+					</g>
+				{/key}
+			</svg>
+		</div>
+	{:else}
+		<p class="py-8 text-center text-xs text-muted-foreground">No learner counts for this year.</p>
+	{/if}
+</figure>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.chart-details {
+			animation: reveal-details 180ms ease-out;
+		}
+	}
+
+	@keyframes reveal-details {
+		from {
+			opacity: 0;
+			transform: translateY(3px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+</style>

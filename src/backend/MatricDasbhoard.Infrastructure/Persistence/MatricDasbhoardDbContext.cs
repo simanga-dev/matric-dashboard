@@ -75,6 +75,16 @@ internal class MatricDasbhoardDbContext(DbContextOptions<MatricDasbhoardDbContex
     public DbSet<SchoolSubjectPerformance> SchoolSubjectPerformances { get; set; }
 
     /// <summary>
+    /// Gets or sets the searchable past paper text chunks.
+    /// </summary>
+    public DbSet<PastPaperChunk> PastPaperChunks { get; set; }
+
+    /// <summary>
+    /// Gets or sets the per-paper text indexing state.
+    /// </summary>
+    public DbSet<PastPaperIndexState> PastPaperIndexStates { get; set; }
+
+    /// <summary>
     /// Configures the model by applying all entity configurations from this assembly
     /// and fuzzy search extensions.
     /// </summary>

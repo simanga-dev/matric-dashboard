@@ -177,7 +177,7 @@ internal sealed class JobManagementService(
         await dbContext.SaveChangesAsync();
 
         PausedJobCrons[jobId] = job.Cron;
-        jobManager.AddOrUpdate(jobId, () => ApplicationBuilderExtensions.ExecuteJobAsync(jobId), NeverCron);
+        ApplicationBuilderExtensions.AddOrUpdateRecurringJob(jobManager, jobId, NeverCron, jobDefinitions);
         logger.LogInformation("Paused job '{JobId}' (original cron: '{OriginalCron}')", jobId, job.Cron);
         return Result.Success();
     }
@@ -205,7 +205,7 @@ internal sealed class JobManagementService(
         }
 
         PausedJobCrons.TryRemove(jobId, out _);
-        jobManager.AddOrUpdate(jobId, () => ApplicationBuilderExtensions.ExecuteJobAsync(jobId), originalCron);
+        ApplicationBuilderExtensions.AddOrUpdateRecurringJob(jobManager, jobId, originalCron, jobDefinitions);
         logger.LogInformation("Resumed job '{JobId}' (restored cron: '{RestoredCron}')", jobId, originalCron);
         return Result.Success();
     }
@@ -222,10 +222,7 @@ internal sealed class JobManagementService(
                 var isPaused = PausedJobCrons.ContainsKey(definition.JobId);
                 var cron = isPaused ? NeverCron : definition.CronExpression;
 
-                jobManager.AddOrUpdate(
-                    definition.JobId,
-                    () => ApplicationBuilderExtensions.ExecuteJobAsync(definition.JobId),
-                    cron);
+                ApplicationBuilderExtensions.AddOrUpdateRecurringJob(jobManager, definition.JobId, cron, definitions);
 
                 logger.LogInformation(
                     "Restored job '{JobId}' with cron '{Cron}'{PauseNote}",

@@ -88,14 +88,16 @@ public static class ApplicationBuilderExtensions
 
     /// <summary>
     /// Seeds the default permission claims for the Admin role.
-    /// Idempotent - skips permissions that already exist as role claims.
+    /// Idempotent - skips permissions that already exist as role claims. Runs on every startup, so a seeded
+    /// permission removed from the role is added back on the next start; to withhold it permanently,
+    /// remove it from the list below.
     /// Superuser is not seeded because it has implicit all permissions.
     /// </summary>
     private static async Task SeedRolePermissionsAsync(IServiceProvider serviceProvider)
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
 
-        // Admin gets user management, role viewing, and index maintenance by default.
+        // Admin gets user management, role viewing, index maintenance, and past paper uploads by default.
         // Roles.Manage is deliberately excluded - only Superuser can create/edit/delete roles.
         // Schools.SpatialEdit is opt-in through custom editor roles, never a default User/Admin grant.
         var adminPermissions = new[]
@@ -104,23 +106,34 @@ public static class ApplicationBuilderExtensions
             AppPermissions.Users.Manage,
             AppPermissions.Users.AssignRoles,
             AppPermissions.Roles.View,
-            AppPermissions.SearchIndex.Manage
+            AppPermissions.SearchIndex.Manage,
+            AppPermissions.PastPapers.Manage
         };
 
-        var adminRole = await roleManager.FindByNameAsync(AppRoles.Admin);
-        if (adminRole is null) return;
+        await SeedPermissionsAsync(roleManager, AppRoles.Admin, adminPermissions);
+    }
 
-        var existingClaims = await roleManager.GetClaimsAsync(adminRole);
+    /// <summary>
+    /// Adds each of <paramref name="permissions"/> to <paramref name="roleName"/> as a permission claim unless the
+    /// role already has it. Does nothing when the role does not exist.
+    /// </summary>
+    private static async Task SeedPermissionsAsync(
+        RoleManager<ApplicationRole> roleManager, string roleName, IReadOnlyList<string> permissions)
+    {
+        var role = await roleManager.FindByNameAsync(roleName);
+        if (role is null) return;
+
+        var existingClaims = await roleManager.GetClaimsAsync(role);
         var existingPermissions = existingClaims
             .Where(c => c.Type == AppPermissions.ClaimType)
             .Select(c => c.Value)
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var permission in adminPermissions)
+        foreach (var permission in permissions)
         {
             if (!existingPermissions.Contains(permission))
             {
-                await roleManager.AddClaimAsync(adminRole, new Claim(AppPermissions.ClaimType, permission));
+                await roleManager.AddClaimAsync(role, new Claim(AppPermissions.ClaimType, permission));
             }
         }
     }

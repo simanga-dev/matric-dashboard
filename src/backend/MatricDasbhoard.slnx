@@ -11,6 +11,7 @@
   <Project Path="MatricDasbhoard.Domain/MatricDasbhoard.Domain.csproj" />
   <Project Path="MatricDasbhoard.Infrastructure/MatricDasbhoard.Infrastructure.csproj" />
   <Project Path="MatricDasbhoard.Shared/MatricDasbhoard.Shared.csproj" />
+  <Project Path="MatricDasbhoard.ThumbnailRenderer/MatricDasbhoard.ThumbnailRenderer.csproj" />
   <Project Path="MatricDasbhoard.WebApi/MatricDasbhoard.WebApi.csproj" />
   <Project Path="MatricDasbhoard.ServiceDefaults/MatricDasbhoard.ServiceDefaults.csproj" />
   <Project Path="MatricDasbhoard.AppHost/MatricDasbhoard.AppHost.csproj" />

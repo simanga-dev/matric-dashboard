@@ -48,6 +48,8 @@
 	"audit_action_adminSetRolePermissions": "Oprávnění aktualizována",
 	"audit_action_avatarUpload": "Avatar nahrán",
 	"audit_action_avatarRemove": "Avatar odebrán",
+	"audit_action_pastPaperUpload": "Test z minulých let nahrán",
+	"audit_action_pastPaperUploadConflict": "Nahrání testu z minulých let zamítnuto (již existuje)",
 	"audit_action_twoFactorEnabled": "Dvoufaktorové ověření zapnuto",
 	"audit_action_twoFactorDisabled": "Dvoufaktorové ověření vypnuto",
 	"audit_action_twoFactorLoginSuccess": "Dvoufaktorové přihlášení",

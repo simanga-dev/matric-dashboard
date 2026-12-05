@@ -2,10 +2,10 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 
 	"meta_dashboard_title": "Dashboard",
-	"meta_dashboard_description": "Overview of your application.",
+	"meta_dashboard_description": "Explore South African matric results with Matric Trend. Compare school pass rates, track NSC subject performance, and discover education trends.",
 
-	"meta_overview_title": "Overview",
-	"meta_overview_description": "At-a-glance view of your application.",
+	"meta_overview_title": "South African Matric Results & School Performance",
+	"meta_overview_description": "Explore South African matric results by province, district and school. Compare NSC pass rates, subject performance and trends with Matric Trend.",
 
 	"meta_schools_title": "Schools",
 	"meta_schools_description": "Search the national school directory and open a school's NSC performance profile.",
@@ -22,6 +22,19 @@
 	"search_index_seeding": "Seeding search index…",
 	"search_index_seedSuccess": "Search index seeded with {count} schools.",
 	"search_index_seedError": "Could not seed the search index.",
+	"search_schools_placeholder": "Search schools...",
+	"search_schools_label": "Search schools by name, EMIS number or area",
+	"search_schools_clear": "Clear search",
+	"search_schools_searching": "Searching...",
+	"search_schools_emptyTitle": "No schools match \u201c{query}\u201d",
+	"search_schools_emptyHint": "Check the spelling, or try an EMIS number or district.",
+	"search_schools_error": "Search is unavailable right now. Try again in a moment.",
+	"search_schools_viewAll": "See all {count} results",
+	"search_schools_passRate": "{rate} pass",
+	"search_schools_navigate": "navigate",
+	"search_schools_open": "open",
+	"search_schools_close": "close",
+	"search_schools_resultsAnnouncement": "{count} schools found",
 
 	"overview_subtitle": "Key metrics and quick access to everything that matters.",
 

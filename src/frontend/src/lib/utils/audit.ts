@@ -54,6 +54,10 @@ export function getAuditActionLabel(action: string | undefined): string {
 			return m.audit_action_avatarUpload();
 		case 'AvatarRemove':
 			return m.audit_action_avatarRemove();
+		case 'PastPaperUpload':
+			return m.audit_action_pastPaperUpload();
+		case 'PastPaperUploadConflict':
+			return m.audit_action_pastPaperUploadConflict();
 		case 'TwoFactorEnabled':
 			return m.audit_action_twoFactorEnabled();
 		case 'TwoFactorDisabled':
@@ -123,12 +127,14 @@ export function getAuditActionVariant(action: string | undefined): TimelineVaria
 		case 'AdminSetRolePermissions':
 		case 'AvatarUpload':
 		case 'AvatarRemove':
+		case 'PastPaperUpload':
 		case 'TwoFactorRecoveryCodesRegenerated':
 		case 'TwoFactorRecoveryCodeUsed':
 		case 'ExternalAccountLinked':
 		case 'ExternalAccountUnlinked':
 		case 'AdminUpdateOAuthProvider':
 		case 'AdminTestOAuthProvider':
+		case 'PastPaperUploadConflict':
 			return 'warning';
 		default:
 			return 'default';
