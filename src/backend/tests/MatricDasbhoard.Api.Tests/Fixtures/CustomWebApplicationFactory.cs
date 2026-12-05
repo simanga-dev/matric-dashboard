@@ -11,6 +11,7 @@ using MatricDasbhoard.Application.Features.Admin;
 using MatricDasbhoard.Application.Features.Authentication;
 using MatricDasbhoard.Application.Features.Audit;
 using MatricDasbhoard.Application.Features.Captcha;
+using MatricDasbhoard.Application.Features.Chat;
 using MatricDasbhoard.Application.Features.Email;
 using MatricDasbhoard.Application.Features.Jobs;
 using MatricDasbhoard.Application.Features.PastPapers;
@@ -45,6 +46,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     public IPastPaperService PastPaperService { get; } = Substitute.For<IPastPaperService>();
     public IPastPaperAdminService PastPaperAdminService { get; } = Substitute.For<IPastPaperAdminService>();
     public IPastPaperSearchService PastPaperSearchService { get; } = Substitute.For<IPastPaperSearchService>();
+    public IChatCompletionService ChatCompletionService { get; } = Substitute.For<IChatCompletionService>();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -100,6 +102,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IPastPaperSearchService>();
             services.AddSingleton(PastPaperSearchService);
+
+            // The real PastPaperAskService runs against these substitutes; no request ever reaches DeepSeek.
+            services.RemoveAll<IChatCompletionService>();
+            services.AddSingleton(ChatCompletionService);
 
             services.RemoveAll<IAuthenticationService>();
             services.AddSingleton(AuthenticationService);
@@ -179,5 +185,6 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         PastPaperService.ClearSubstitute(ClearOptions.All);
         PastPaperAdminService.ClearSubstitute(ClearOptions.All);
         PastPaperSearchService.ClearSubstitute(ClearOptions.All);
+        ChatCompletionService.ClearSubstitute(ClearOptions.All);
     }
 }

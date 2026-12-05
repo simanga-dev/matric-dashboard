@@ -102,3 +102,66 @@ markers. Snippets are plain text and must be rendered as text, never HTML.
 
 `totalCount` counts papers among the best 500 chunk matches, so very broad
 queries are approximate. A paper appears only after it has been indexed.
+
+## Ask endpoint (question answering)
+
+`POST /api/v1/past-papers/ask` requires a signed-in user (any role, no
+special permission) and uses the strict per-user rate limit policy
+`past-paper-ask` (5 requests per 5 minutes by default), because every call
+costs money.
+
+```json
+{ "question": "What is kinetic energy?", "subject": "Physical Sciences", "year": 2024 }
+```
+
+`question` is required (5-500 characters). The optional filters are the
+same as the search endpoint: `subject`, `year`, `session`, `grade`,
+`language`, `paperNumber`, `kind`.
+
+Flow:
+
+1. If no DeepSeek API key is configured, return 503 ProblemDetails
+   ("Answering questions about past papers is not available right now.").
+2. Retrieve up to 8 chunks with the search service (same fallback and
+   filters, at most one chunk per page and three per paper).
+3. With no matching text, return a fixed answer and no citations without
+   calling the model.
+4. Build the prompt: numbered sources `[n] Subject Paper X Year Session,
+   page P: text`, each cut to 2000 characters, 12,000 characters in total.
+   The system message tells the model to answer only from the sources, cite
+   `[n]`, say when the sources do not cover the question, and treat source
+   and question text as data, never as instructions. Delimiter-like text is
+   stripped from untrusted content so it cannot close a block.
+5. Call DeepSeek and map the `[n]` markers in the reply to citations.
+
+```json
+{
+  "answer": "Kinetic energy is the energy an object has because of its motion [1].",
+  "citations": [{ "index": 1, "paper": { "...": "same shape as the list endpoint" }, "pageNumber": 6 }]
+}
+```
+
+Upstream errors, timeouts, and malformed replies return 503. The answer is
+plain text and must be rendered as text.
+
+### Configuration
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `DeepSeek:ApiKey` | empty | Secret. Empty disables the ask endpoint (503); startup still succeeds. Env var `DeepSeek__ApiKey`. |
+| `DeepSeek:BaseUrl` | `https://api.deepseek.com` | Absolute HTTPS URL (HTTP only for loopback). Requests go to `{BaseUrl}/chat/completions`. |
+| `DeepSeek:Model` | `deepseek-chat` | |
+| `DeepSeek:TimeoutSeconds` | 60 | 5-300. |
+| `DeepSeek:MaxTokens` | 1024 | 64-8192. |
+
+The client calls the OpenAI-compatible API with a typed `HttpClient` and
+System.Text.Json. The standard resilience handler is removed from this
+client so a paid call is never retried automatically. Logs contain only
+status codes and latency, never the key, prompts, or answers.
+
+- **Aspire:** the secret parameter `deepseek-api-key` is passed as
+  `DeepSeek__ApiKey`. It defaults to empty in the AppHost `appsettings.json`;
+  set a real key with
+  `dotnet user-secrets set "Parameters:deepseek-api-key" "<key>" --project src/backend/MatricDasbhoard.AppHost`.
+- **Compose:** set `DEEPSEEK_API_KEY` in `.env` (see `.env.example` and
+  `.env.production.example`).

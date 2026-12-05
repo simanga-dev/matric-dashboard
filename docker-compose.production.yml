@@ -64,6 +64,7 @@ services:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Meilisearch key is required}
       GeoServer__Enabled: "true"
       GeoServer__BaseUrl: http://geoserver:8080/geoserver
+      DeepSeek__ApiKey: ${DEEPSEEK_API_KEY:-}
       Email__Enabled: ${EMAIL_ENABLED:-false}
       Email__FromAddress: ${EMAIL_FROM_ADDRESS:-noreply@example.com}
       Email__FromName: ${EMAIL_FROM_NAME:-MatricDasbhoard}

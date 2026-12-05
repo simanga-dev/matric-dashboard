@@ -28,6 +28,9 @@ var storagePassword = builder.AddParameter("storage-password", secret: true);
 var jwtSecret = builder.AddParameter("jwt-secret", secret: true);
 var meilisearchMasterKey = builder.AddParameter("meilisearch-master-key", secret: true);
 var geoserverPassword = builder.AddParameter("geoserver-password", secret: true);
+// Optional: appsettings.json defaults it to empty, so local runs work without a key (the ask endpoint then
+// returns 503). Set a real key with: dotnet user-secrets set "Parameters:deepseek-api-key" "<key>".
+var deepseekApiKey = builder.AddParameter("deepseek-api-key", secret: true);
 
 var postgres = builder.AddPostgres("db", password: pgPassword)
     // PostGIS build of PostgreSQL - spatial types/functions for the school map.
@@ -113,6 +116,7 @@ var api = builder.AddProject<Projects.MatricDasbhoard_WebApi>("api")
     .WithEnvironment("MEILI_MASTER_KEY", meilisearchMasterKey)
     .WithEnvironment("GeoServer__Enabled", "true")
     .WithEnvironment("GeoServer__BaseUrl", ReferenceExpression.Create($"{geoserver.GetEndpoint("http")}/geoserver"))
+    .WithEnvironment("DeepSeek__ApiKey", deepseekApiKey)
     ;
 
 // Mailpit only for local development - production uses real SMTP (configured via environment variables)

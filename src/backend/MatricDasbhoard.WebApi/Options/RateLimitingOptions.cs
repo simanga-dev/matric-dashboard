@@ -81,6 +81,14 @@ public sealed class RateLimitingOptions
     public PastPaperSearchLimitOptions PastPaperSearch { get; init; } = new();
 
     /// <summary>
+    /// Gets or sets the past paper question answering rate limiter configuration.
+    /// Applies a strict fixed-window limit to the paid language model endpoint, partitioned by authenticated user.
+    /// </summary>
+    [Required]
+    [ValidateObjectMembers]
+    public PastPaperAskLimitOptions PastPaperAsk { get; init; } = new();
+
+    /// <summary>
     /// Base configuration for a fixed-window rate limit policy.
     /// Provides shared properties for permit limit, time window, queue behavior, and processing order.
     /// </summary>
@@ -277,6 +285,24 @@ public sealed class RateLimitingOptions
         {
             PermitLimit = 30;
             Window = TimeSpan.FromMinutes(1);
+            QueueLimit = 0;
+        }
+    }
+
+    /// <summary>
+    /// Configuration options for the past paper question answering rate limiter, partitioned by authenticated
+    /// user. Every request calls a paid language model, so the limit is strict.
+    /// Defaults to 5 requests per 5 minutes with no queuing.
+    /// </summary>
+    public sealed class PastPaperAskLimitOptions : FixedWindowPolicyOptions
+    {
+        /// <summary>
+        /// Initializes default values for the past paper question answering rate limiter.
+        /// </summary>
+        public PastPaperAskLimitOptions()
+        {
+            PermitLimit = 5;
+            Window = TimeSpan.FromMinutes(5);
             QueueLimit = 0;
         }
     }

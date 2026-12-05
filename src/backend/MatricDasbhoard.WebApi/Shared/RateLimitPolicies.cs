@@ -41,4 +41,10 @@ public static class RateLimitPolicies
     /// Limit for public past paper content search, partitioned by IP address.
     /// </summary>
     public const string PastPaperSearch = "past-paper-search";
+
+    /// <summary>
+    /// Strict limit for authenticated past paper question answering (each call costs money), partitioned by
+    /// authenticated user.
+    /// </summary>
+    public const string PastPaperAsk = "past-paper-ask";
 }
