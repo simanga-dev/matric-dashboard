@@ -12,6 +12,8 @@ FROM base AS builder
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 
+# Node's default heap (~2 GB) is too small for the production Vite build.
+ENV NODE_OPTIONS=--max-old-space-size=4096
 RUN pnpm run build
 
 FROM node:22-alpine
