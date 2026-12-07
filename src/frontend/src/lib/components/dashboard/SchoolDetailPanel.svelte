@@ -16,18 +16,16 @@
 	import SchoolPerformanceTimeline from './SchoolPerformanceTimeline.svelte';
 	import SubjectPerformanceBars from './SubjectPerformanceBars.svelte';
 	import { subjectHref } from './subject-url';
-	import {
-		Building2,
-		School as SchoolIcon,
-		MapPin,
-		Users,
-		GraduationCap,
-		XCircle,
-		ExternalLink,
-		Network,
-		Copy,
-		Check
-	} from '@lucide/svelte';
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import SchoolIcon from '@lucide/svelte/icons/school';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Users from '@lucide/svelte/icons/users';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import XCircle from '@lucide/svelte/icons/x-circle';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Network from '@lucide/svelte/icons/network';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Check from '@lucide/svelte/icons/check';
 
 	let {
 		selectedSchoolId = null,

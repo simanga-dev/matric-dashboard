@@ -5,7 +5,7 @@
 	import { browserClient, getErrorMessage, handleMutationError } from '$lib/api';
 	import { toast } from '$lib/components/ui/sonner';
 	import { createCooldown } from '$lib/state';
-	import { Loader2 } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 
 	interface Props {
 		open: boolean;

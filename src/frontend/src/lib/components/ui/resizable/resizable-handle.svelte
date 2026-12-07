@@ -2,7 +2,8 @@
 	import { getContext, type Snippet } from 'svelte';
 	import { cn } from '$lib/utils';
 	import { RESIZABLE_CTX_KEY, type ResizableContext } from './index.js';
-	import { GripVertical, GripHorizontal } from '@lucide/svelte';
+	import GripVertical from '@lucide/svelte/icons/grip-vertical';
+	import GripHorizontal from '@lucide/svelte/icons/grip-horizontal';
 
 	interface Props {
 		class?: string;

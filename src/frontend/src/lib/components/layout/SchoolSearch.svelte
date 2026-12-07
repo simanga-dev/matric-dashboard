@@ -1,14 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		Search,
-		Loader2,
-		School as SchoolIcon,
-		X,
-		SearchX,
-		ArrowRight,
-		CornerDownLeft
-	} from '@lucide/svelte';
+	import Search from '@lucide/svelte/icons/search';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import SchoolIcon from '@lucide/svelte/icons/school';
+	import X from '@lucide/svelte/icons/x';
+	import SearchX from '@lucide/svelte/icons/search-x';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';

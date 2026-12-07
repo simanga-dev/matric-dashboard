@@ -6,7 +6,7 @@
 	import type { SpatialState } from '$lib/api/school-spatial-contract';
 	import { hasVerifiedLocation, schoolLocationMapGeoJson } from './school-location-map';
 	import { attributionHtml, mapImagery } from './school-map-imagery';
-	import { MapPin } from '@lucide/svelte';
+	import MapPin from '@lucide/svelte/icons/map-pin';
 	import 'ol/ol.css';
 
 	let {

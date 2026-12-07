@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { DatabaseZap, LoaderCircle } from '@lucide/svelte';
+	import DatabaseZap from '@lucide/svelte/icons/database-zap';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { handleMutationError } from '$lib/api';
 	import { seedSchoolSearchIndex } from '$lib/api/search-index';
 	import { toast } from '$lib/components/ui/sonner';

@@ -14,7 +14,10 @@
 		SubjectSchoolSort
 	} from '$lib/types/dashboard';
 	import { cn, toTitleCase } from '$lib/utils';
-	import { ArrowDown, ArrowUp, ChevronsUpDown, School as SchoolIcon } from '@lucide/svelte';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+	import SchoolIcon from '@lucide/svelte/icons/school';
 
 	/**
 	 * Schools that wrote one subject in a scope and year, ordered server-side.

@@ -18,15 +18,13 @@
 	import { fetchRegionSubjects, fetchSchoolById, fetchSchoolSubjects } from '$lib/api/dashboard';
 	import { toTitleCase } from '$lib/utils';
 	import type { RegionSubjects, SchoolSubjects } from '$lib/types/dashboard';
-	import {
-		ArrowDown,
-		ArrowUp,
-		BookMarked,
-		Building2,
-		ChevronsUpDown,
-		Percent,
-		Users
-	} from '@lucide/svelte';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import BookMarked from '@lucide/svelte/icons/book-marked';
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+	import Percent from '@lucide/svelte/icons/percent';
+	import Users from '@lucide/svelte/icons/users';
 	const searchParams = page.url.searchParams;
 	const initialSchoolId = searchParams.get('school');
 

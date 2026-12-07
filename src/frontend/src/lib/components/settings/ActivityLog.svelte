@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Timeline, TimelineItem, TimelineContent } from '$lib/components/ui/timeline';
 	import { browserClient } from '$lib/api/client';
-	import { History } from '@lucide/svelte';
+	import History from '@lucide/svelte/icons/history';
 	import * as m from '$lib/paraglide/messages';
 	import type { AuditEvent } from '$lib/types';
 	import {

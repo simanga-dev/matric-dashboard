@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { cn } from '$lib/utils';
 	import type { PastPaper } from '$lib/types/past-papers';
-	import { FileText } from '@lucide/svelte';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import { paperLabel } from './papers';
 
 	interface Props {

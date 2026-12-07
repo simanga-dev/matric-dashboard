@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { FieldError } from '$lib/components/common';
 	import * as m from '$lib/paraglide/messages';
-	import { Upload } from '@lucide/svelte';
+	import Upload from '@lucide/svelte/icons/upload';
 
 	interface Props {
 		avatarUrl: string | null;

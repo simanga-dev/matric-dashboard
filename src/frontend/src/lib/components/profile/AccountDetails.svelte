@@ -1,7 +1,8 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { User as UserIcon, Shield } from '@lucide/svelte';
+	import UserIcon from '@lucide/svelte/icons/user';
+	import Shield from '@lucide/svelte/icons/shield';
 	import { InfoItem } from '$lib/components/profile';
 	import type { User } from '$lib/types';
 	import * as m from '$lib/paraglide/messages';

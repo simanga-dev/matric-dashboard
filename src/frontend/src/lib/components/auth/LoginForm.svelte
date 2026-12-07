@@ -12,7 +12,7 @@
 	import * as Form from '$lib/components/ui/form';
 	import { StatusIndicator } from '$lib/components/common';
 	import * as m from '$lib/paraglide/messages';
-	import { Loader2 } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import { AuthShell, TwoFactorStep } from '$lib/components/auth';
 	import { OAuthProviderButtons } from '$lib/components/oauth';
 	import { toast } from '$lib/components/ui/sonner';

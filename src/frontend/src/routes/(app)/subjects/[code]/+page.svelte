@@ -20,15 +20,13 @@
 	} from '$lib/components/dashboard/subject-url';
 	import type { SubjectTrendPoint } from '$lib/types/dashboard';
 	import { cn, toTitleCase } from '$lib/utils';
-	import {
-		BookMarked,
-		Building2,
-		CheckCircle2,
-		MapPin,
-		Percent,
-		TrendingUp,
-		Users
-	} from '@lucide/svelte';
+	import BookMarked from '@lucide/svelte/icons/book-marked';
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Percent from '@lucide/svelte/icons/percent';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import Users from '@lucide/svelte/icons/users';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

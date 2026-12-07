@@ -5,17 +5,15 @@
 	import { routes } from '$lib/config';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
-	import {
-		Ghost,
-		Ban,
-		Timer,
-		TriangleAlert,
-		Home,
-		SearchX,
-		WifiOff,
-		LoaderCircle,
-		type IconProps
-	} from '@lucide/svelte';
+	import type { IconProps } from '@lucide/svelte';
+	import Ghost from '@lucide/svelte/icons/ghost';
+	import Ban from '@lucide/svelte/icons/ban';
+	import Timer from '@lucide/svelte/icons/timer';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import Home from '@lucide/svelte/icons/home';
+	import SearchX from '@lucide/svelte/icons/search-x';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import * as m from '$lib/paraglide/messages';
 	import { healthState } from '$lib/state';
 	import type { Component } from 'svelte';

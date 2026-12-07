@@ -3,7 +3,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
 	import { Badge } from '$lib/components/ui/badge';
-	import { ShieldCheck, ShieldOff } from '@lucide/svelte';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import ShieldOff from '@lucide/svelte/icons/shield-off';
 	import TwoFactorSetupDialog from './TwoFactorSetupDialog.svelte';
 	import TwoFactorDisableDialog from './TwoFactorDisableDialog.svelte';
 	import TwoFactorRecoveryCodesDialog from './TwoFactorRecoveryCodesDialog.svelte';

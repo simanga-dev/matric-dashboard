@@ -9,7 +9,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { createCooldown } from '$lib/state';
 	import { hasPermission, Permissions } from '$lib/utils';
-	import { RefreshCw, Loader2 } from '@lucide/svelte';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import * as m from '$lib/paraglide/messages';
 	import type { PageData } from './$types';
 

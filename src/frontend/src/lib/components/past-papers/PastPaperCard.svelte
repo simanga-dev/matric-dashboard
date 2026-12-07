@@ -3,7 +3,9 @@
 	import { pastPaperFileUrl } from '$lib/api/past-papers';
 	import { cn } from '$lib/utils';
 	import type { PastPaper } from '$lib/types/past-papers';
-	import { Download, Eye, FileCheck } from '@lucide/svelte';
+	import Download from '@lucide/svelte/icons/download';
+	import Eye from '@lucide/svelte/icons/eye';
+	import FileCheck from '@lucide/svelte/icons/file-check';
 	import PaperThumbnail from './PaperThumbnail.svelte';
 	import {
 		categoryStyles,

@@ -8,7 +8,11 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { adminRoutes } from '$lib/config';
-	import { Loader2, Lock, Unlock, Trash2, KeyRound } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Lock from '@lucide/svelte/icons/lock';
+	import Unlock from '@lucide/svelte/icons/unlock';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import type { AdminUser } from '$lib/types';
 	import type { Cooldown } from '$lib/state';
 	import * as m from '$lib/paraglide/messages';

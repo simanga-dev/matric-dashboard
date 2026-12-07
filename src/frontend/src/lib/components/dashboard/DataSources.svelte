@@ -1,18 +1,16 @@
 <script lang="ts">
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as m from '$lib/paraglide/messages';
-	import {
-		ArrowRight,
-		ArrowUpRight,
-		Building2,
-		Database,
-		FileText,
-		GraduationCap,
-		Info,
-		Landmark,
-		Layers,
-		MapPinned
-	} from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import Database from '@lucide/svelte/icons/database';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import Info from '@lucide/svelte/icons/info';
+	import Landmark from '@lucide/svelte/icons/landmark';
+	import Layers from '@lucide/svelte/icons/layers';
+	import MapPinned from '@lucide/svelte/icons/map-pinned';
 
 	let open = $state(false);
 

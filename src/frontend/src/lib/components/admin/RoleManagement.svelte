@@ -5,7 +5,9 @@
 	import { browserClient, handleMutationError } from '$lib/api';
 	import { toast } from '$lib/components/ui/sonner';
 	import { invalidateAll } from '$app/navigation';
-	import { Plus, X, Loader2 } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import type { AdminUser, AdminRole } from '$lib/types';
 	import { getRoleRank } from '$lib/utils';
 	import type { Cooldown } from '$lib/state';

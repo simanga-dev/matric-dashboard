@@ -10,7 +10,7 @@
 	import type { User } from '$lib/types';
 	import { getShortcutSymbol, ShortcutAction } from '$lib/state/shortcuts.svelte';
 	import { logout } from '$lib/auth';
-	import { ChevronsUpDown } from '@lucide/svelte';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 
 	interface Props {
 		user: User | null | undefined;

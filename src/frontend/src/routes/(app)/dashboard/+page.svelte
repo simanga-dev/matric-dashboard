@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { StatCard, PassRateChart, SchoolsTable } from '$lib/components/dashboard';
 	import * as m from '$lib/paraglide/messages';
-	import { GraduationCap, Building2, Users, Percent } from '@lucide/svelte';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import Users from '@lucide/svelte/icons/users';
+	import Percent from '@lucide/svelte/icons/percent';
 	import { page } from '$app/state';
 	import type { PageData } from './$types';
 

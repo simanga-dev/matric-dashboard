@@ -1,7 +1,7 @@
 <script lang="ts">
 	import InfoTooltip from '$lib/components/common/InfoTooltip.svelte';
 	import { metricHelp } from '$lib/components/common/metric-help';
-	import { TrendingUp } from '@lucide/svelte';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import type { SubjectBar } from './subject-bar';
 

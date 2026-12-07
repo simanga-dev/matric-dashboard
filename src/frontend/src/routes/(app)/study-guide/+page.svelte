@@ -3,16 +3,14 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { toast } from '$lib/components/ui/sonner';
-	import {
-		NotebookPen,
-		Lightbulb,
-		Clock,
-		Target,
-		BookOpen,
-		Brain,
-		ListChecks,
-		ArrowRight
-	} from '@lucide/svelte';
+	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
+	import Lightbulb from '@lucide/svelte/icons/lightbulb';
+	import Clock from '@lucide/svelte/icons/clock';
+	import Target from '@lucide/svelte/icons/target';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Brain from '@lucide/svelte/icons/brain';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
 	interface StudyGuide {
 		id: string;

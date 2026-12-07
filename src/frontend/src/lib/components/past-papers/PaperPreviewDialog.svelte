@@ -6,7 +6,11 @@
 	import { pastPaperFileUrl } from '$lib/api/past-papers';
 	import { cn } from '$lib/utils';
 	import type { PastPaper } from '$lib/types/past-papers';
-	import { Download, ExternalLink, FileWarning, LoaderCircle, RotateCw } from '@lucide/svelte';
+	import Download from '@lucide/svelte/icons/download';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import FileWarning from '@lucide/svelte/icons/file-warning';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import { languageLabels, paperLabel, sessionLabels } from './papers';
 
 	interface Props {

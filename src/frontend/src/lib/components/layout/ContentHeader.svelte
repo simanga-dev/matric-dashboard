@@ -12,7 +12,7 @@
 	import { adminRoutes } from '$lib/config';
 	import * as m from '$lib/paraglide/messages';
 	import { ThemeToggle, LanguageSelector, SchoolSearch } from '$lib/components/layout';
-	import { CircleHelp } from '@lucide/svelte';
+	import CircleHelp from '@lucide/svelte/icons/circle-help';
 
 	let { borderless = false }: { borderless?: boolean } = $props();
 

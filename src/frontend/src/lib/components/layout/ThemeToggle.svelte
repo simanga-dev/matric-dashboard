@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Palette, ArrowRight } from '@lucide/svelte';
+	import Palette from '@lucide/svelte/icons/palette';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { Dialog } from 'bits-ui';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Button } from '$lib/components/ui/button';

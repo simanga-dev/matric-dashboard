@@ -8,7 +8,9 @@
 	import { browserClient, getErrorMessage, handleMutationError } from '$lib/api';
 	import { toast } from '$lib/components/ui/sonner';
 	import { createFieldShakes, createCooldown } from '$lib/state';
-	import { Copy, Check, Loader2 } from '@lucide/svelte';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Check from '@lucide/svelte/icons/check';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 
 	interface Props {
 		open: boolean;

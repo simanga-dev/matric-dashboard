@@ -5,7 +5,9 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Table from '$lib/components/ui/table';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { Users, ChevronRight, EyeOff } from '@lucide/svelte';
+	import Users from '@lucide/svelte/icons/users';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import type { AdminUser } from '$lib/types';
 	import * as m from '$lib/paraglide/messages';
 
