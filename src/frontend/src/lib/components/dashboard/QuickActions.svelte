@@ -4,8 +4,10 @@
 	import { routes } from '$lib/config';
 	import { adminRoutes } from '$lib/config';
 	import { hasAnyPermission } from '$lib/utils';
-	import { ShieldCheck } from '@lucide/svelte';
-	import { UserPen, Settings, ArrowUpRight } from '@lucide/svelte';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import UserPen from '@lucide/svelte/icons/user-pen';
+	import Settings from '@lucide/svelte/icons/settings';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import * as m from '$lib/paraglide/messages';
 	import type { User } from '$lib/types';
 

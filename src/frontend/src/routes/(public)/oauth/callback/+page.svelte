@@ -3,7 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { routes } from '$lib/config';
 	import * as m from '$lib/paraglide/messages';
-	import { Loader2, CircleAlert } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import { IconCircle } from '$lib/components/common';
 	import { AuthShell } from '$lib/components/auth';
 

@@ -1,7 +1,9 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
-	import { Sparkles, UserPen, Shield } from '@lucide/svelte';
-	import { ShieldCheck } from '@lucide/svelte';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import UserPen from '@lucide/svelte/icons/user-pen';
+	import Shield from '@lucide/svelte/icons/shield';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import { adminRoutes } from '$lib/config';
 	import { hasAnyPermission } from '$lib/utils';
 	import * as m from '$lib/paraglide/messages';

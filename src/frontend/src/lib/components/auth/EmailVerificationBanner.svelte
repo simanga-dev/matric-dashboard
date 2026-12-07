@@ -4,7 +4,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
 	import { toast } from '$lib/components/ui/sonner';
-	import { MailWarning, X } from '@lucide/svelte';
+	import MailWarning from '@lucide/svelte/icons/mail-warning';
+	import X from '@lucide/svelte/icons/x';
 
 	let isDismissed = $state(false);
 	let isResending = $state(false);

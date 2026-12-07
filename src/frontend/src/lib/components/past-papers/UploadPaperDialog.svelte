@@ -6,7 +6,8 @@
 	import { Label } from '$lib/components/ui/label';
 	import { FieldError } from '$lib/components/common';
 	import { toast } from '$lib/components/ui/sonner';
-	import { LoaderCircle, Upload } from '@lucide/svelte';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import Upload from '@lucide/svelte/icons/upload';
 	import { invalidateAll } from '$app/navigation';
 	import { getErrorMessage, handleMutationError } from '$lib/api';
 	import { uploadPastPaper } from '$lib/api/past-papers';

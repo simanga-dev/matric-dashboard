@@ -7,7 +7,7 @@
 	import { browserClient } from '$lib/api';
 	import * as m from '$lib/paraglide/messages';
 	import { startOAuthChallenge } from '$lib/utils/oauth';
-	import { Loader2 } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import ProviderIcon from './ProviderIcon.svelte';
 	import DisconnectDialog from './DisconnectDialog.svelte';
 

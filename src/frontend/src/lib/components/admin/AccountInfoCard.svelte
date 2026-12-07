@@ -5,20 +5,18 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { Label } from '$lib/components/ui/label';
-	import {
-		Hash,
-		User as UserIcon,
-		Mail,
-		Phone,
-		Shield,
-		ShieldCheck,
-		ShieldOff,
-		CheckCircle,
-		XCircle,
-		AtSign,
-		Loader2,
-		EyeOff
-	} from '@lucide/svelte';
+	import Hash from '@lucide/svelte/icons/hash';
+	import UserIcon from '@lucide/svelte/icons/user';
+	import Mail from '@lucide/svelte/icons/mail';
+	import Phone from '@lucide/svelte/icons/phone';
+	import Shield from '@lucide/svelte/icons/shield';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import ShieldOff from '@lucide/svelte/icons/shield-off';
+	import CheckCircle from '@lucide/svelte/icons/check-circle';
+	import XCircle from '@lucide/svelte/icons/x-circle';
+	import AtSign from '@lucide/svelte/icons/at-sign';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import { InfoItem } from '$lib/components/profile';
 	import { browserClient, handleMutationError } from '$lib/api';
 	import { toast } from '$lib/components/ui/sonner';

@@ -8,7 +8,11 @@
 	import { resolve } from '$app/paths';
 	import { adminRoutes } from '$lib/config';
 	import { createCooldown } from '$lib/state';
-	import { Play, Pause, RotateCcw, Trash2, Loader2 } from '@lucide/svelte';
+	import Play from '@lucide/svelte/icons/play';
+	import Pause from '@lucide/svelte/icons/pause';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import * as m from '$lib/paraglide/messages';
 
 	interface Props {

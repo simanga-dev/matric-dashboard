@@ -14,7 +14,7 @@
 	import { OAuthProviderButtons } from '$lib/components/oauth';
 	import * as m from '$lib/paraglide/messages';
 	import { toast } from '$lib/components/ui/sonner';
-	import { Loader2 } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import { registerSchema } from '$lib/schemas/auth';
 	import { superForm, defaults, setError } from 'sveltekit-superforms';
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';

@@ -7,7 +7,9 @@
 		CardTitle
 	} from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { ArrowUpRight, ArrowDownRight, Minus } from '@lucide/svelte';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import ArrowDownRight from '@lucide/svelte/icons/arrow-down-right';
+	import Minus from '@lucide/svelte/icons/minus';
 	import type { Component } from 'svelte';
 	import type { IconProps } from '@lucide/svelte';
 

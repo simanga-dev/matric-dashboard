@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Separator } from '$lib/components/ui/separator';
 	import { UserDetailCards, AuditTrailCard } from '$lib/components/admin';
-	import { EyeOff } from '@lucide/svelte';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import { hasPermission, Permissions } from '$lib/utils';
 	import { setDynamicLabel, clearDynamicLabel } from '$lib/state/breadcrumb.svelte';
 	import * as m from '$lib/paraglide/messages';

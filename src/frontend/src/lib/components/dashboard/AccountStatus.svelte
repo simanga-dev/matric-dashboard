@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
-	import { CircleCheck, CircleDashed } from '@lucide/svelte';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import CircleDashed from '@lucide/svelte/icons/circle-dashed';
 	import * as m from '$lib/paraglide/messages';
 	import type { User } from '$lib/types';
 

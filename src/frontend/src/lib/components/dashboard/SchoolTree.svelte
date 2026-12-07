@@ -3,19 +3,17 @@
 	import { resolve } from '$app/paths';
 	import { schoolPath } from '$lib/config';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import {
-		ChevronRight,
-		School as SchoolIcon,
-		Network,
-		MapPin,
-		Globe,
-		Search,
-		X,
-		ExternalLink,
-		ChevronsDownUp,
-		ChevronsUpDown,
-		Table2
-	} from '@lucide/svelte';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import SchoolIcon from '@lucide/svelte/icons/school';
+	import Network from '@lucide/svelte/icons/network';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Globe from '@lucide/svelte/icons/globe';
+	import Search from '@lucide/svelte/icons/search';
+	import X from '@lucide/svelte/icons/x';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import ChevronsDownUp from '@lucide/svelte/icons/chevrons-down-up';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+	import Table2 from '@lucide/svelte/icons/table-2';
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import type { School, SchoolList } from '$lib/types/dashboard';
 	import SeedSearchButton from './SeedSearchButton.svelte';

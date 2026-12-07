@@ -1,7 +1,10 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Clock, Calendar, History, Code } from '@lucide/svelte';
+	import Clock from '@lucide/svelte/icons/clock';
+	import Calendar from '@lucide/svelte/icons/calendar';
+	import History from '@lucide/svelte/icons/history';
+	import Code from '@lucide/svelte/icons/code';
 	import { InfoItem } from '$lib/components/profile';
 	import * as m from '$lib/paraglide/messages';
 	import type { JobDetail } from '$lib/types';

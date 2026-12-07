@@ -3,7 +3,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Table from '$lib/components/ui/table';
-	import { History } from '@lucide/svelte';
+	import History from '@lucide/svelte/icons/history';
 	import * as m from '$lib/paraglide/messages';
 	import type { JobExecution } from '$lib/types';
 	import {

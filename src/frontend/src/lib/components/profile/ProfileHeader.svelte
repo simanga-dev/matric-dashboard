@@ -4,7 +4,7 @@
 	import { AvatarDialog } from '$lib/components/profile';
 	import type { User } from '$lib/types';
 	import * as m from '$lib/paraglide/messages';
-	import { Camera } from '@lucide/svelte';
+	import Camera from '@lucide/svelte/icons/camera';
 
 	interface Props {
 		user: User | null | undefined;

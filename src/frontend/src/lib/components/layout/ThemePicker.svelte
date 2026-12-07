@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Sun, Moon, Monitor } from '@lucide/svelte';
+	import Sun from '@lucide/svelte/icons/sun';
+	import Moon from '@lucide/svelte/icons/moon';
+	import Monitor from '@lucide/svelte/icons/monitor';
 	import { themePresets, appearanceOptions, type Appearance } from '$lib/config/theme-presets';
 	import {
 		getTheme,

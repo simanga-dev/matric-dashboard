@@ -8,7 +8,9 @@
 <script lang="ts">
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { cn } from '$lib/utils';
-	import { Check, ChevronDown, SlidersHorizontal } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import type { IconProps } from '@lucide/svelte';
 	import type { Component } from 'svelte';
 

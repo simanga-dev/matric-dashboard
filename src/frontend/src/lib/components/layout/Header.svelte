@@ -4,7 +4,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import { LanguageSelector, ThemeToggle, UserNav } from '$lib/components/layout';
 	import { shortcutsState } from '$lib/state/shortcuts.svelte';
-	import { Search, CircleHelp } from '@lucide/svelte';
+	import Search from '@lucide/svelte/icons/search';
+	import CircleHelp from '@lucide/svelte/icons/circle-help';
 	import * as m from '$lib/paraglide/messages';
 	import type { User } from '$lib/types';
 

@@ -10,7 +10,9 @@
 	import { FieldError, IconCircle } from '$lib/components/common';
 	import { Label } from '$lib/components/ui/label';
 	import * as m from '$lib/paraglide/messages';
-	import { Check, CircleAlert, TriangleAlert } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { AuthShell } from '$lib/components/auth';
 	import type { User } from '$lib/types';
 

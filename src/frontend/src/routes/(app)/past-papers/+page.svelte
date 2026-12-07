@@ -32,32 +32,30 @@
 		type PastPaperFilters
 	} from '$lib/components/past-papers/papers-url';
 	import type { PastPaper, PastPaperSearchMode, PastPaperSort } from '$lib/types/past-papers';
-	import {
-		ArrowUpDown,
-		BookOpen,
-		CalendarDays,
-		Check,
-		ChevronDown,
-		ChevronLeft,
-		ChevronRight,
-		Download,
-		Eye,
-		FileCheck,
-		FileStack,
-		FileText,
-		Files,
-		GraduationCap,
-		Languages,
-		LayoutGrid,
-		List,
-		LoaderCircle,
-		RotateCw,
-		Search,
-		Tags,
-		Timer,
-		Upload,
-		X
-	} from '@lucide/svelte';
+	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Download from '@lucide/svelte/icons/download';
+	import Eye from '@lucide/svelte/icons/eye';
+	import FileCheck from '@lucide/svelte/icons/file-check';
+	import FileStack from '@lucide/svelte/icons/file-stack';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Files from '@lucide/svelte/icons/files';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import Languages from '@lucide/svelte/icons/languages';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import List from '@lucide/svelte/icons/list';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
+	import Search from '@lucide/svelte/icons/search';
+	import Tags from '@lucide/svelte/icons/tags';
+	import Timer from '@lucide/svelte/icons/timer';
+	import Upload from '@lucide/svelte/icons/upload';
+	import X from '@lucide/svelte/icons/x';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

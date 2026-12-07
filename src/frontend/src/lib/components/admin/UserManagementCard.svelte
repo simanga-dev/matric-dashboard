@@ -3,7 +3,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Alert from '$lib/components/ui/alert';
 	import { RoleManagement, AccountActions } from '$lib/components/admin';
-	import { TriangleAlert } from '@lucide/svelte';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import type { AdminUser, AdminRole } from '$lib/types';
 	import type { Cooldown } from '$lib/state';
 	import * as m from '$lib/paraglide/messages';

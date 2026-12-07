@@ -2,7 +2,8 @@
 	import { EmptyState } from '$lib/components/common';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Shield, Users } from '@lucide/svelte';
+	import Shield from '@lucide/svelte/icons/shield';
+	import Users from '@lucide/svelte/icons/users';
 	import { resolve } from '$app/paths';
 	import type { AdminRole } from '$lib/types';
 	import { SystemRoles } from '$lib/utils';

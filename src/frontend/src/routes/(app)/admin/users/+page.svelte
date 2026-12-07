@@ -7,7 +7,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import { UserTable, Pagination, CreateUserDialog } from '$lib/components/admin';
-	import { Search, UserPlus } from '@lucide/svelte';
+	import Search from '@lucide/svelte/icons/search';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { hasPermission, Permissions } from '$lib/utils';
 	import * as m from '$lib/paraglide/messages';
 	import type { PageData } from './$types';

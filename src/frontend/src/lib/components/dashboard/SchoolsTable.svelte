@@ -5,15 +5,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Select from '$lib/components/ui/select';
 	import { untrack } from 'svelte';
-	import {
-		Search,
-		ChevronLeft,
-		ChevronRight,
-		ChevronsUpDown,
-		ArrowDown,
-		ArrowUp,
-		ExternalLink
-	} from '@lucide/svelte';
+	import Search from '@lucide/svelte/icons/search';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { fetchSchools } from '$lib/api/dashboard';

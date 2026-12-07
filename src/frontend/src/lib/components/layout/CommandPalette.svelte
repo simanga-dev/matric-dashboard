@@ -9,17 +9,15 @@
 	import { toggleTheme } from '$lib/state/theme.svelte';
 	import { logout } from '$lib/auth';
 	import * as m from '$lib/paraglide/messages';
-	import {
-		MapPinned,
-		User,
-		Settings,
-		Users,
-		Shield,
-		Clock,
-		KeyRound,
-		Sun,
-		LogOut
-	} from '@lucide/svelte';
+	import MapPinned from '@lucide/svelte/icons/map-pinned';
+	import User from '@lucide/svelte/icons/user';
+	import Settings from '@lucide/svelte/icons/settings';
+	import Users from '@lucide/svelte/icons/users';
+	import Shield from '@lucide/svelte/icons/shield';
+	import Clock from '@lucide/svelte/icons/clock';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import Sun from '@lucide/svelte/icons/sun';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import type { Component } from 'svelte';
 	import type { IconProps } from '@lucide/svelte';
 	import type { User as UserType } from '$lib/types';

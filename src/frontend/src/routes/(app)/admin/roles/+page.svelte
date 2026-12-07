@@ -3,7 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { RoleCardGrid, CreateRoleDialog } from '$lib/components/admin';
 	import { hasPermission, Permissions } from '$lib/utils';
-	import { Plus } from '@lucide/svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import * as m from '$lib/paraglide/messages';
 	import type { PageData } from './$types';
 

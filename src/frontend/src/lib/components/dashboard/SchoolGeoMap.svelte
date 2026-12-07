@@ -26,23 +26,21 @@
 	import type { StyleFunction } from 'ol/style/Style';
 	import type OlMap from 'ol/Map';
 	import type VectorLayer from 'ol/layer/Vector';
-	import {
-		Maximize,
-		Home,
-		AlertCircle,
-		MapPin,
-		ExternalLink,
-		Pencil,
-		PenLine,
-		Spline,
-		Save,
-		Copy,
-		Check,
-		X,
-		Layers2,
-		ChevronsLeft,
-		ChevronsRight
-	} from '@lucide/svelte';
+	import Maximize from '@lucide/svelte/icons/maximize';
+	import Home from '@lucide/svelte/icons/home';
+	import AlertCircle from '@lucide/svelte/icons/alert-circle';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Spline from '@lucide/svelte/icons/spline';
+	import Save from '@lucide/svelte/icons/save';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Check from '@lucide/svelte/icons/check';
+	import X from '@lucide/svelte/icons/x';
+	import Layers2 from '@lucide/svelte/icons/layers-2';
+	import ChevronsLeft from '@lucide/svelte/icons/chevrons-left';
+	import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
 	import type { EditTool, SpatialEditorHandle, SpatialEditorStatus } from './school-map-editing';
 	import { toTitleCase } from '$lib/utils';
 	import {

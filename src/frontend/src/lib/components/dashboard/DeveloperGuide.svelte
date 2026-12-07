@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
-	import { TerminalSquare, ChevronDown } from '@lucide/svelte';
+	import TerminalSquare from '@lucide/svelte/icons/terminal-square';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import * as m from '$lib/paraglide/messages';
 </script>
 

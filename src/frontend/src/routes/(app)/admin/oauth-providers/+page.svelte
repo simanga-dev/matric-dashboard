@@ -3,7 +3,7 @@
 	import { OAuthProviderCard } from '$lib/components/admin';
 	import { hasPermission, Permissions } from '$lib/utils';
 	import * as m from '$lib/paraglide/messages';
-	import { KeyRound } from '@lucide/svelte';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

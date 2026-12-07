@@ -2,7 +2,7 @@
 	import { EmptyState } from '$lib/components/common';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Table from '$lib/components/ui/table';
-	import { Clock } from '@lucide/svelte';
+	import Clock from '@lucide/svelte/icons/clock';
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages';
 	import type { Job } from '$lib/types';

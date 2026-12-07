@@ -9,7 +9,9 @@
 	import { AuthShell } from '$lib/components/auth';
 	import { IconCircle } from '$lib/components/common';
 	import { fly } from 'svelte/transition';
-	import { Check, CircleAlert, LoaderCircle } from '@lucide/svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 
 	let { data } = $props();
 

@@ -16,27 +16,25 @@
 	import { setDynamicLabel, clearDynamicLabel } from '$lib/state/breadcrumb.svelte';
 	import { cn, toTitleCase } from '$lib/utils';
 	import type { PageData } from './$types';
-	import {
-		School as SchoolIcon,
-		Users,
-		GraduationCap,
-		XCircle,
-		Percent,
-		MapPin,
-		MapPinned,
-		Building2,
-		Calendar,
-		ArrowLeft,
-		TrendingUp,
-		TrendingDown,
-		Copy,
-		Scale,
-		Info,
-		Award,
-		Mail,
-		ClipboardList,
-		BookOpen
-	} from '@lucide/svelte';
+	import SchoolIcon from '@lucide/svelte/icons/school';
+	import Users from '@lucide/svelte/icons/users';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import XCircle from '@lucide/svelte/icons/x-circle';
+	import Percent from '@lucide/svelte/icons/percent';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import MapPinned from '@lucide/svelte/icons/map-pinned';
+	import Building2 from '@lucide/svelte/icons/building-2';
+	import Calendar from '@lucide/svelte/icons/calendar';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import TrendingDown from '@lucide/svelte/icons/trending-down';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Scale from '@lucide/svelte/icons/scale';
+	import Info from '@lucide/svelte/icons/info';
+	import Award from '@lucide/svelte/icons/award';
+	import Mail from '@lucide/svelte/icons/mail';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import BookOpen from '@lucide/svelte/icons/book-open';
 
 	let { data }: { data: PageData } = $props();
 

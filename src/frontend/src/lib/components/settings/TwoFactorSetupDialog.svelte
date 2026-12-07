@@ -7,7 +7,9 @@
 	import { browserClient, getErrorMessage, handleMutationError } from '$lib/api';
 	import { toast } from '$lib/components/ui/sonner';
 	import { createCooldown } from '$lib/state';
-	import { Loader2, Copy, Check } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Check from '@lucide/svelte/icons/check';
 	import QRCode from 'qrcode';
 
 	interface Props {

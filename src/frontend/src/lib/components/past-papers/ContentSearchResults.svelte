@@ -4,7 +4,9 @@
 	import { cn } from '$lib/utils';
 	import * as m from '$lib/paraglide/messages';
 	import type { PastPaper, PastPaperSearchResult } from '$lib/types/past-papers';
-	import { CalendarDays, Download, FileCheck } from '@lucide/svelte';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import Download from '@lucide/svelte/icons/download';
+	import FileCheck from '@lucide/svelte/icons/file-check';
 	import PaperThumbnail from './PaperThumbnail.svelte';
 	import { kindLabels, languageLabels, paperLabel, parseSnippet, sessionLabels } from './papers';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Construction } from '@lucide/svelte';
+	import Construction from '@lucide/svelte/icons/construction';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as m from '$lib/paraglide/messages';
 

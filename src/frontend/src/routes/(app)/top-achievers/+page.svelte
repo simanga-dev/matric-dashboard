@@ -2,16 +2,14 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import { cn } from '$lib/utils';
-	import {
-		Trophy,
-		Medal,
-		MapPin,
-		Sparkles,
-		GraduationCap,
-		Star,
-		Quote,
-		Award
-	} from '@lucide/svelte';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import Medal from '@lucide/svelte/icons/medal';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+	import Star from '@lucide/svelte/icons/star';
+	import Quote from '@lucide/svelte/icons/quote';
+	import Award from '@lucide/svelte/icons/award';
 
 	interface SubjectResult {
 		name: string;

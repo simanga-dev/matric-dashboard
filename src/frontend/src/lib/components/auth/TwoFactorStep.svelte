@@ -7,7 +7,8 @@
 	import { Label } from '$lib/components/ui/label';
 	import * as InputOTP from '$lib/components/ui/input-otp';
 	import * as m from '$lib/paraglide/messages';
-	import { Loader2, ArrowLeft } from '@lucide/svelte';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { toast } from '$lib/components/ui/sonner';
 
 	interface Props {

@@ -8,7 +8,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as m from '$lib/paraglide/messages';
-	import { MailCheck } from '@lucide/svelte';
+	import MailCheck from '@lucide/svelte/icons/mail-check';
 	import { IconCircle } from '$lib/components/common';
 	import { AuthShell, TurnstileWidget } from '$lib/components/auth';
 	import { toast } from '$lib/components/ui/sonner';
