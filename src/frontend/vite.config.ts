@@ -2,6 +2,7 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -14,8 +15,19 @@ export default defineConfig({
 		host: true,
 		port: Number(process.env.PORT) || 5173
 	},
-	// DOM tests need Svelte's client runtime. Production resolution is unchanged.
-	resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
+	resolve: {
+		alias: [
+			{
+				// Load only the Zod 4 adapter instead of all 14 superforms adapters.
+				find: /^sveltekit-superforms\/adapters$/,
+				replacement: fileURLToPath(
+					new URL('./src/lib/schemas/superforms-adapters.ts', import.meta.url)
+				)
+			}
+		],
+		// DOM tests need Svelte's client runtime. Production resolution is unchanged.
+		...(process.env.VITEST ? { conditions: ['browser'] } : {})
+	},
 	test: {
 		include: ['src/**/*.test.ts'],
 		environment: 'node',
